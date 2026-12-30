@@ -1,6 +1,6 @@
 """Staying alive against the Coconut Crab: where to walk next.
 
-Nothing here looks at the screen or presses keys. Places are studs from the middle of the Coconut
+Nothing here looks at the screen or presses keys; arena.py finds the red circles and the crab. Places are studs from the middle of the Coconut
 Field, with the crab's wall ahead. Facts from bsswiki.org: the crab stays along the back wall. It
 lines up with you and jabs 7 times, three times over, 40 damage a jab. Then it goes to the middle
 and drops 8 coconuts, 150 each, the first one on you. Touching it does 180. Leaving the field gives
@@ -11,11 +11,13 @@ It never stands still, because both attacks are aimed at where you are. Many tim
 """
 import math
 
+STANDS = 30.0                       # how far ahead of the middle the crab stands when it throws coconuts
 CYCLE, CLAWS = 24.0, 19.0           # seconds; the coconuts fill the rest
 SIDE = 36.0                         # how far to each side it runs. The field reaches 60
 EDGE = -34.0, 0.0                   # never further back than this, or nearer to the crab
-LANE = {"claws": -12.0, "coconuts": -28.0}
-RADIUS = 13.0                       # studs to keep from where a coconut lands
+LANE = {"claws": -20.0, "coconuts": -28.0}
+LEAVE = 0.3                         # with this much health left it walks out: one coconut takes over half
+RADIUS = 24.0                       # studs to keep from the middle of a red circle, which is 19 wide
 AHEAD, TICK = 1.2, 0.12             # seconds it thinks ahead, and in which steps
 SWITCH = 3                          # after this many steps the walk may change direction
 CROSS = 6.0                         # how much it dislikes being in line with the crab
@@ -26,9 +28,17 @@ WAYS = [(0, 0)] + [(x, z) for x in (-1, 0, 1) for z in (-1, 0, 1) if x or z]
 class Brain:
     def __init__(self, now):
         self.start, self.side = now, -1
-        self.way = (0, 0)
+        self.way, self.circle = (0, 0), -99.0      # when a red circle was last seen
+
+    def saw_circle(self, now):
+        """A red circle means coconuts, whatever the clock says. Set the clock by it."""
+        if self.phase(now) == "claws":
+            self.start = now - CLAWS
+        self.circle = now
 
     def phase(self, now):
+        if now - self.circle < 1.0:
+            return "coconuts"
         return "claws" if (now - self.start) % CYCLE < CLAWS else "coconuts"
 
     def _path(self, pos, a, b, speed):

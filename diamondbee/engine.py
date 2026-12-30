@@ -1084,6 +1084,8 @@ class Engine(Extras, Guide, Senses):
             return
         if kind == "bosses" and t["wait_for"] and not via:
             self.wait_for_buff(t)
+        if kind == "bosses" and reading.plain(t["boss"]) == "coconutcrab":
+            self.heal_up()
         for last in (False, True):
             try:
                 self.travel(t["route"] if via else self.way(t["route"]), via)

@@ -4,12 +4,13 @@ hopping, rolling, and the Robo Bear Challenge. Mixed into Engine.
 Anything that spends items is off until the user switches it on, has a limit, and
 stops when it cannot read what is on screen.
 """
+import math
 import os
 import re
 import threading
 import time
 
-from . import core, crab, judge, planters, progress
+from . import arena, core, crab, judge, planters, progress
 from .log import alike, plain
 from .senses import AGAIN, BUSY
 
@@ -19,6 +20,7 @@ CRAB_TIME = 900.0           # seconds it gets at least; Natro Macro gives it the
 COOK = "plan-blender"        # the plan's own Blender trip
 MOST_COOKED = 10            # made in one visit
 CRAB_LOOK = 0.5             # seconds between looks at its health
+CRAB_GLANCE = 0.2           # and between looks at where it is
 CRAB_SHOTS = 400
 LOWER = (0.15, 0.55, 0.85, 1.0)     # where people talk to you
 
@@ -290,11 +292,18 @@ class Extras:
         self.event("alert", ("Defeated " if end else "Fought ") + name)
         return "won" if end else "over"
 
+    def heal_up(self, longest=120):
+        """Before the Coconut Crab: wait until our own health is nearly full."""
+        start = self.active
+        while (self.hud.my_health() or 1.0) < 0.9 and self.active - start < longest:
+            self.status = "Waiting for your health before the Coconut Crab"
+            self.wait(1.0)
+
     def crab_fight(self, name, longest, loot):
         """Keep out of the way of the Coconut Crab while the bees fight it. Says the same as fight()."""
         start = self.active
         brain, seen, best, check, said, shots = crab.Brain(start), None, 100.0, 0.0, None, 0
-        place = None                    # how far to the side of us its health bar is
+        where, spots, hurt, glance = None, [], None, 0.0    # the crab, red circles, our own health
         self.sheltered += 1
         if self.set["use_tool"]:
             self._click(True)
@@ -305,11 +314,20 @@ class Extras:
                     said = self._beaten(name)
                     if said:
                         break
-                    bars, size = self.hud.health_places(), self.hud.size()
+                    was, hurt = hurt, self.hud.my_health()
+                    if hurt is not None and was is not None and max(hurt, was) <= crab.LEAVE:
+                        self.log("Only %d%% health left, so we are leaving the crab to stay alive." % (hurt * 100))
+                        said = "reset"
+                        break
+                    if self.active - (start if seen is None else seen) > (25 if seen is None else 60):
+                        break
+                if self.active >= glance:
+                    glance = self.active + CRAB_GLANCE
+                    bars, size = self.hud.health_places(0.05, 0.4), self.hud.size()
                     self._count()
-                    place = None
+                    before = where
                     if bars and size:
-                        left, x, _ = min(bars, key=lambda b: b[2])      # it stands furthest away
+                        left, x, _, wide = min(bars, key=lambda b: b[2])    # it stands furthest away
                         if left > 97 and best < 90:
                             self.log("The crab has all its health back, so we must have left the field.")
                             said = "reset"
@@ -318,14 +336,26 @@ class Extras:
                             brain.start = self.active       # its rhythm begins when it comes out
                         seen, best = self.active, min(best, left)
                         self.status = "Fighting %s, %d%% health left" % (name, left)
-                        place = (x - 0.5) * self.set["view_studs"] * size[0] / size[1]
-                    if self.active - (start if seen is None else seen) > (25 if seen is None else 60):
-                        break
+                        place = arena.crab_place(x, wide, size[0] / size[1])
+                        where = self.pos[0] + place[0]
+                        if self.active - brain.circle < 0.5 and before is not None and abs(where - before) < 2:
+                            # It throws coconuts from the middle, so this tells us where we are.
+                            self.pos[0] = max(-60.0, min(60.0, -place[0]))
+                            self.pos[1] = max(-42.0, min(20.0, crab.STANDS - place[1]))
+                            where, spots = 0.0, []
+                seen_now, model = self._coconuts()
+                where = where if model is None else model
+                for x, z in self._circles():
+                    seen_now.append((self.pos[0] + x, self.pos[1] + z))
+                if seen_now:
+                    brain.saw_circle(self.active)
+                # A circle that bees or a palm tree cover for a moment is still there.
+                spots = [(x, z, self.active) for x, z in seen_now] + [
+                    s for s in spots if self.active - s[2] < 0.4
+                    and all(math.hypot(s[0] - x, s[1] - z) > 12 for x, z in seen_now)]
                 phase = brain.phase(self.active)
-                spots, where = self._coconuts()
-                if where is None and place is not None:
-                    where = self.pos[0] + place
-                self.steer(*brain.step(self.active, self.pos, max(1.0, self.speed()), spots, where))
+                self.steer(*brain.step(self.active, self.pos, max(1.0, self.speed()),
+                                       [s[:2] for s in spots], where))
                 if phase == "coconuts" and self.active - start > shots * 2 and shots < CRAB_SHOTS:
                     shots = int((self.active - start) / 2) + 1
                     self._keep_picture()
@@ -334,6 +364,9 @@ class Extras:
             self.sheltered -= 1
             if self.clicking:
                 self._click(False)
+        if said == "reset" and not self.dead:
+            self.steer(0, -1)               # off the front of the field, where it cannot reach
+            self.wait(2.0)
         self.steer(0, 0)
         if self.dead:
             return "died"
@@ -352,6 +385,13 @@ class Extras:
         self.stats["kills"] = self.stats.get("kills", 0) + 1
         self.event("alert", "Defeated " + name)
         return "won"
+
+    def _circles(self):
+        """Where the red circles on the ground are from us: seen by their colour, without a model."""
+        look = getattr(self.io, "frame", None)
+        found = arena.circles(look(480)) if look else []
+        self._count()
+        return found
 
     def _coconuts(self):
         """([where coconuts will land], where the crab is) from AI detection, if a model knows them."""

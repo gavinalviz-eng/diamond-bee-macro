@@ -10,6 +10,8 @@ import os
 import random
 import zlib
 
+from . import arena
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SMALLEST = (800, 520)           # the game rearranges its menus below about this size
 MOST = 300                      # points of a picture that are compared
@@ -165,7 +167,7 @@ def bars(frame, full=0x1FE744, lost=0x6B131A, tall=4):
 
 
 def bar_places(frame, full=0x1FE744, lost=0x6B131A, tall=4):
-    """The same with where each is: (percent, x of its middle, y)."""
+    """The same with where each is: (percent, x of its middle, y, width)."""
     if not frame:
         return []
     good, bad = (set(find(frame, Needle.solid(1, tall, c))) for c in (full, lost))
@@ -182,7 +184,7 @@ def bar_places(frame, full=0x1FE744, lost=0x6B131A, tall=4):
         for i in range(a + b):          # the same bar again, a row lower
             seen.update((x + i, y + j) for j in range(1, 40))
         if a + b >= 8:
-            out.append((100.0 * a / (a + b), x + (a + b) / 2, y))
+            out.append((100.0 * a / (a + b), x + (a + b) / 2, y, a + b))
     return out
 
 
@@ -646,10 +648,19 @@ class Hud:
         size = self.size()
         return bars(self.crop(0, 0, *size)) if size else []
 
-    def health_places(self):
-        """[(percent left, x, y)] of every health bar, with places as fractions of the window."""
+    def health_places(self, top=0.0, end=1.0):
+        """[(percent left, x, y, width)] of every health bar, with places as fractions of the window."""
         size = self.size()
-        return [(p, x / size[0], y / size[1]) for p, x, y in bar_places(self.crop(0, 0, *size))] if size else []
+        if not size:
+            return []
+        first = int(top * size[1])
+        part = self.crop(0, first, size[0], int(end * size[1]) - first)
+        return [(p, x / size[0], (y + first) / size[1], w / size[0]) for p, x, y, w in bar_places(part)]
+
+    def my_health(self):
+        """Your own health as a fraction, or None while its bar is hidden, as it is when full."""
+        size = self.size()
+        return arena.my_health(self.crop(size[0] - 160, 0, 160, 40)) if size and size[0] > 160 else None
 
     def growth(self):
         """Percent grown of the planter in view, or None."""

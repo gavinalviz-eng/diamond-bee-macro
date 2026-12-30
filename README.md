@@ -6,6 +6,11 @@ It does not read Roblox's memory, inject anything, or change game files.
 **Account risk:** Roblox's rules prohibit tools that play for you. Using any macro
 could get an account warned or banned.
 
+## Download
+
+Get `Diamond.Bee.Macro.exe` from the Releases page, put it in a folder of its own and open it. It needs no Python. Settings are
+kept in a `data` folder next to it. AI token detection needs the Python version below, not the .exe.
+
 ## What you need
 
 | For | Needs |
@@ -146,10 +151,13 @@ or just `duped`. A class on no list comes after all of them. Only use model file
 
 ## The Coconut Crab
 
-Switch it on under Collect, Bosses. It never stands still: the claws and the first coconut are aimed at where you are. It plans
-its next steps many times a second, stays inside the field, and steps out from under coconuts if a model shows them. Bees need
+Switch it on under Collect, Bosses. Staying alive comes first. It sees the red circles where coconuts will land by their
+colour, without an AI model, and runs out of them. It never stands still: the claws and the first coconut are aimed at where
+you are. While the crab throws from the middle, it uses it to correct where you are, so it stays inside the field. It waits for
+your health before it goes in (up to 2 minutes), and leaves the fight with 30% health or less; the crab then gets its health back. Bees need
 to be about level 12 to hit it. If you die or time runs out, it tries again later. Pictures of the coconuts are kept in
-`data/crab`, 60 at most. **Tested on a simulated crab only.** The wiki does not say how long the warnings last.
+`data/crab`, 60 at most. **The circles were checked on eight pictures of real
+fights, the dodging on a simulated crab only.** The wiki does not say how long the warnings last.
 
 ## Built-in paths and landmark checks
 

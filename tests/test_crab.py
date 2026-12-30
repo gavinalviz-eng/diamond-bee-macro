@@ -1,4 +1,5 @@
 """The Coconut Crab fight against a simulated crab, and collecting pictures to train from."""
+import math
 import os
 import sys
 import tempfile
@@ -10,17 +11,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import crab_sim  # noqa: E402
 import train_yolo  # noqa: E402
-from diamondbee import core, crab, extras, hud, training, win  # noqa: E402
+from diamondbee import arena, core, crab, extras, hud, training, win  # noqa: E402
 from test_diamondbee import FakeGame, config  # noqa: E402
 from test_extras import engine  # noqa: E402
 
 
-def arena(seed=0, shift=0.0, lasts=1e9):
+def arena_(seed=0, shift=0.0, lasts=1e9):
     g = FakeGame(0)
     g.z = 100.0
     c = crab_sim.Crab(g, seed, shift, lasts)
     e, logs, events = engine(g, config(use_tool=False))
-    e.hud.health_places = c.places
+    e.hud.health_places, e._circles = c.places, c.circles
+    e.hud.size = lambda: (1920, 1080)
     e._beaten = lambda name: "won" if c.percent() <= 0 else None
     return g, c, e, logs
 
@@ -30,33 +32,76 @@ class Fight(unittest.TestCase):
         new = old = 0
         for seed, shift in ((201, 0), (202, 9)):
             with mock.patch.object(extras, "CRAB_TIME", 96):
-                g, c, e, _ = arena(seed, shift)
+                g, c, e, _ = arena_(seed, shift)
                 self.assertEqual(e.crab_fight("Coconut Crab", 96, 0), "over")
                 self.assertEqual((c.escaped, g.down), (0, set()))
                 new += c.hits
-            _, c, e, _ = arena(seed, shift)
+            _, c, e, _ = arena_(seed, shift)
             e.wander("Orbit", 20, 20, 1, False, lambda e=e: e.active > 96)
             old += c.hits
         self.assertLess(new, 0.75 * old)
 
     def test_wins_then_picks_up_the_loot(self):
-        g, c, e, _ = arena(3, lasts=40)
+        g, c, e, _ = arena_(3, lasts=40)
         self.assertEqual(e.fight("Coconut Crab", 600, 3), "won")
         self.assertEqual(e.stats["kills"], 1)
         self.assertLess(e.active, 60)
 
     def test_stops_when_it_dies_or_the_crab_heals(self):
-        g, c, e, _ = arena(4)
+        g, c, e, _ = arena_(4)
         g.hooks.append(lambda game: setattr(e, "dead", game.t > 10))
         self.assertEqual(e.crab_fight("Coconut Crab", 900, 0), "died")
         self.assertLess(e.active, 11)
-        g, c, e, logs = arena(5)
+        g, c, e, logs = arena_(5)
         c.percent = lambda: 60 if g.t < 12 else 100
         self.assertEqual(e.crab_fight("Coconut Crab", 900, 0), "fled")
         self.assertTrue(any("left the field" in t for t in logs))
 
+    def test_sees_the_red_circles(self):
+        w, h = 480, 256
+        data = bytearray(bytes((70, 140, 60, 255)) * (w * h))
+        want = [(-30, 40), (25, 5)]
+        for x, z in want:               # painted in small steps, so no point is left out
+            for i in range(-95, 96):
+                for j in range(-95, 96):
+                    at = arena.on_screen(x + i / 5, z + j / 5, w / h) if i * i + j * j <= 9025 else None
+                    if at:
+                        k = (int(at[1] * h) * w + int(at[0] * w)) * 4
+                        data[k:k + 3] = bytes((95, 98, 255))
+        found = sorted(arena.circles(win.Frame(w, h, bytes(data))))
+        self.assertEqual(len(found), 2)
+        for (x, z), (fx, fz) in zip(want, found):
+            self.assertLess(math.hypot(x - fx, z - fz), 6)
+        self.assertEqual(arena.circles(win.Frame(w, h, bytes((70, 140, 60, 255)) * (w * h))), [])
+
+    def test_seeing_the_circles_avoids_the_coconuts(self):
+        hits = {}
+        for blind in (False, True):
+            with mock.patch.object(extras, "CRAB_TIME", 72):
+                g, c, e, _ = arena_(207)
+                if blind:
+                    e._circles = lambda: []
+                e.crab_fight("Coconut Crab", 72, 0)
+                hits[blind] = sum(how == "coconut" for _, how in c.log)
+        self.assertGreaterEqual(hits[True], 3)
+        self.assertLessEqual(hits[False], 1)
+
+    def test_leaves_when_nearly_dead(self):
+        g, c, e, logs = arena_(6)
+        e.hud.my_health = lambda: 0.9 if g.t < 10 else 0.2
+        self.assertEqual(e.crab_fight("Coconut Crab", 900, 0), "fled")
+        self.assertLess(e.active, 15)
+        self.assertLess(g.z - 100, -42)
+        self.assertTrue(any("stay alive" in t for t in logs))
+
+    def test_reads_our_own_health(self):
+        row = bytes((0, 235, 250, 255)) * 50 + bytes((115, 101, 91, 255)) * 70 + bytes(160)
+        frame = win.Frame(160, 40, row * 40)
+        self.assertAlmostEqual(arena.my_health(frame), 50 / 120)
+        self.assertIsNone(arena.my_health(win.Frame(160, 40, bytes(160 * 40 * 4))))
+
     def test_a_crab_that_lives_is_tried_again_soon(self):
-        g, c, e, _ = arena()
+        g, c, e, _ = arena_()
         row = core.new_row("bosses", name="Coconut Crab", boss="Coconut Crab", route="Pine Tree")
         for said in ("over", "fled"):
             e.fight = lambda *a, said=said: said
@@ -79,7 +124,7 @@ class Fight(unittest.TestCase):
             for x in range(100, 140):
                 r, g, b = hud.rgb(0x1FE744 if x < 130 else 0x6B131A)
                 data[(y * 200 + x) * 4:(y * 200 + x) * 4 + 3] = bytes((b, g, r))
-        self.assertEqual(hud.bar_places(win.Frame(200, 60, bytes(data))), [(75.0, 120.0, 20)])
+        self.assertEqual(hud.bar_places(win.Frame(200, 60, bytes(data))), [(75.0, 120.0, 20, 40)])
 
 
 class Pictures(unittest.TestCase):

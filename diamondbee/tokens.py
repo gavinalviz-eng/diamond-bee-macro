@@ -9,7 +9,7 @@ import re
 DUPED = "Duped token"
 
 # The tokens bees make, most important first.
-ABILITIES = """Smile, Token Link, Glitch, Map Corruption, Mind Hack, Target Practice, Inspire, Baby Love, Focus,
+ABILITIES = """Smile, Token Link, Glitch, Field Corruption, Map Corruption, Mind Hack, Target Practice, Inspire, Baby Love, Focus,
 Melody, Beamstorm, Inferno, Flame Fuel, Surprise Party, Inflate Balloons, Pollen Haze, Fuzz Bombs, Triangulate,
 Mark Surge, Scratch, Tabby Love, Summon Frog, Blue Pulse, Red Pulse, Blue Bomb Sync, Red Bomb Sync, Festive Blessing,
 Beesmas Cheer, Snowglobe Shake, Festive Mark, Festive Gift, Pollen Mark+, Honey Mark+, Pollen Mark, Honey Mark, Haste,

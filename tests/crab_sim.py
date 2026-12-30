@@ -1,7 +1,10 @@
 """A Coconut Crab to practise on. What the wiki does not say is a guess, and is varied between fights:
-how long each warning lasts, how wide a claw and a coconut are, and when its rhythm begins."""
+how long each warning lasts, how wide a claw is, and when its rhythm begins. Red circles are 19 studs
+from the middle to the edge, measured in pictures of real fights."""
 import math
 import random
+
+from diamondbee import arena
 
 HALF = (60, 42)         # the field, in studs: 30 by 21 flowers
 
@@ -13,7 +16,7 @@ class Crab:
         r = self.rnd = random.Random(seed)
         self.g, self.t0, self.lasts = game, None, lasts
         self.jab, self.lead = r.uniform(0.12, 0.25), r.uniform(0.7, 1.4)
-        self.claw, self.wide = r.uniform(4, 7), r.uniform(8, 12)
+        self.claw, self.wide = r.uniform(4, 7), r.uniform(18, 20)
         self.shift, self.x, self.left, self.falls = shift, 0.0, 0, []
         self.hits, self.log, self.escaped, self.last = 0, [], 0, game.t
         self.done, self.touch = set(), 0.0
@@ -62,12 +65,18 @@ class Crab:
     def percent(self):
         return max(0, 100 - 100 * (self.g.t - self.t0) / self.lasts) if self.t0 is not None else 100
 
-    def places(self):
+    def places(self, *part):
         """Its health bar, as Hud.health_places() gives it."""
         if self.t0 is None or not self.percent():
             return []
-        off = (self.x - self.g.x) / (70 * 16 / 9) * 0.7          # further away looks nearer the middle
-        return [(self.percent(), 0.5 + off, 0.1)] if abs(off) < 0.5 else []
+        depth = (arena.BACK + 30 - (self.g.z - 100)) * arena.COS
+        off = (self.x - self.g.x) / depth * arena.LENS * 9 / 16
+        return [(self.percent(), 0.5 + off, 0.1, arena.BAR / depth * 9 / 16)] if abs(off) < 0.5 else []
+
+    def circles(self):
+        """The red circles in view, as studs from the player."""
+        near = [(x - self.g.x, z - (self.g.z - 100)) for _, x, z in self.falls]
+        return [(x, z) for x, z in near if arena.on_screen(x, z, 16 / 9)]
 
     def seen(self):
         """What a model that knows the crab would report, as (label, x, z)."""
