@@ -1,0 +1,106 @@
+{
+ "Paper": {},
+ "Ticket": {},
+ "Sticker": {},
+ "Festive": {},
+ "Plastic": {},
+ "Candy": {
+  "Coconut": 1.5,
+  "Pineapple Patch": 1.5,
+  "Strawberry": 1.5
+ },
+ "Red Clay": {
+  "Cactus": 1.1075,
+  "Clover": 1.085,
+  "Coconut": 1.015,
+  "Dandelion": 1.014,
+  "Mountain Top": 1.125,
+  "Mushroom": 1.17125,
+  "Pepper Patch": 1.23,
+  "Pineapple Patch": 1.015,
+  "Pumpkin": 1.055,
+  "Rose": 1.205,
+  "Strawberry": 1.1725,
+  "Stump": 1.015,
+  "Sunflower": 1.04175
+ },
+ "Blue Clay": {
+  "Bamboo": 1.1875,
+  "Blue Flower": 1.1725,
+  "Cactus": 1.125,
+  "Clover": 1.085,
+  "Coconut": 1.0115,
+  "Dandelion": 1.02425,
+  "Mountain Top": 1.125,
+  "Pine Tree": 1.21,
+  "Pineapple Patch": 1.0125,
+  "Pumpkin": 1.0525,
+  "Stump": 1.1875,
+  "Sunflower": 1.0375
+ },
+ "Tacky": {
+  "Blue Flower": 1.5,
+  "Clover": 1.5,
+  "Dandelion": 1.5,
+  "Mushroom": 1.5,
+  "Sunflower": 1.5
+ },
+ "Pesticide": {
+  "Bamboo": 1.6,
+  "Spider": 1.6,
+  "Strawberry": 1.6
+ },
+ "Heat-Treated": {
+  "Cactus": 1.215,
+  "Clover": 1.17,
+  "Coconut": 1.03,
+  "Dandelion": 1.028,
+  "Mountain Top": 1.25,
+  "Mushroom": 1.3425,
+  "Pepper Patch": 1.46,
+  "Pineapple Patch": 1.03,
+  "Pumpkin": 1.11,
+  "Rose": 1.41,
+  "Strawberry": 1.345,
+  "Stump": 1.03,
+  "Sunflower": 1.0835
+ },
+ "Hydroponic": {
+  "Bamboo": 1.375,
+  "Blue Flower": 1.345,
+  "Cactus": 1.25,
+  "Clover": 1.17,
+  "Coconut": 1.023,
+  "Dandelion": 1.0485,
+  "Mountain Top": 1.25,
+  "Pine Tree": 1.42,
+  "Pineapple Patch": 1.025,
+  "Pumpkin": 1.105,
+  "Stump": 1.375,
+  "Sunflower": 1.075
+ },
+ "Petal": {
+  "Bamboo": 1.125,
+  "Blue Flower": 1.155,
+  "Cactus": 1.035,
+  "Clover": 1.16,
+  "Coconut": 1.447,
+  "Dandelion": 1.4235,
+  "Mushroom": 1.1575,
+  "Pepper Patch": 1.04,
+  "Pine Tree": 1.08,
+  "Pineapple Patch": 1.445,
+  "Pumpkin": 1.285,
+  "Rose": 1.09,
+  "Spider": 1.5,
+  "Strawberry": 1.155,
+  "Stump": 1.095,
+  "Sunflower": 1.3415
+ },
+ "Planter Of Plenty": {
+  "Coconut": 1.5,
+  "Mountain Top": 1.5,
+  "Pepper Patch": 1.5,
+  "Stump": 1.5
+ }
+}

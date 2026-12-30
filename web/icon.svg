@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Diamond Bee's own drawing: a bee whose body is a cut diamond. -->
+  <defs><clipPath id="b"><path d="M20 21h24l9 12-21 28-21-28z"/></clipPath></defs>
+  <g fill="#e9fbff" fill-opacity=".85" stroke="#8fdcf0" stroke-width="1.5">
+    <path d="M17 31C5 33 0 25 3 18c4-6 14-2 18 7z"/>
+    <path d="M47 31c12 2 17-6 14-13-4-6-14-2-18 7z"/>
+  </g>
+  <g fill="none" stroke="#1d5f86" stroke-width="2.5" stroke-linecap="round">
+    <path d="M27 14c-1-5-4-8-8-9M37 14c1-5 4-8 8-9"/>
+  </g>
+  <circle cx="19" cy="5" r="3" fill="#7fe3f7"/><circle cx="45" cy="5" r="3" fill="#7fe3f7"/>
+  <g clip-path="url(#b)">
+    <path fill="#7fe3f7" d="M8 18h48v46H8z"/>
+    <path fill="#2a86b8" d="M8 31h48v7H8zM8 45h48v6H8z"/>
+    <path fill="#fff" fill-opacity=".5" d="M20 21l-9 12h12z"/>
+    <path fill="#fff" fill-opacity=".28" d="M23 33l9 28-21-28z"/>
+    <path fill="#0b3d5c" fill-opacity=".25" d="M41 33l-9 28 21-28zM44 21l9 12H41z"/>
+  </g>
+  <path fill="none" stroke="#d8f8ff" stroke-width="2" stroke-linejoin="round" d="M20 21h24l9 12-21 28-21-28z"/>
+  <path fill="#a9effc" stroke="#d8f8ff" stroke-width="2" stroke-linejoin="round" d="M24 11h16l6 8-6 9H24l-6-9z"/>
+  <path fill="#fff" fill-opacity=".55" d="M24 11h8l-14 8z"/>
+  <circle cx="26.500" cy="20" r="3" fill="#0b2b40"/><circle cx="37.500" cy="20" r="3" fill="#0b2b40"/>
+  <circle cx="27.500" cy="19" r="1" fill="#fff"/><circle cx="38.500" cy="19" r="1" fill="#fff"/>
+</svg>

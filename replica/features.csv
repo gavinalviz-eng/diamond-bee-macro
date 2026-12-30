@@ -1,0 +1,47 @@
+feature,area,priority,original,clone,notes
+Gather several fields in order,gathering,must,yes,yes,
+Choice of gathering patterns with size settings,gathering,must,yes,yes,thirteen original shapes; optional size limit around the sprinkler
+Token-aware walking that leaves the pattern,gathering,must,yes,partial,works in simulation; colours or your own YOLO model; no model included
+Token priorities,gathering,must,yes,yes,
+Stand on duped tokens,gathering,must,yes,partial,by sampled colour and a set time; does not sense activation
+Backpack limit and time limit,gathering,must,yes,yes,
+Travel to fields and hive,travel,must,yes,yes,150 built-in paths from Natro Macro (GPL-3); own recordings win
+Convert at the hive,hive,must,yes,yes,
+Start pause and stop hotkeys,controls,must,yes,yes,
+Hotbar item timers,boosts,must,yes,yes,
+Dispensers and Wealth Clock,errands,must,yes,yes,built-in paths; steps over to the E button
+Planter harvest and replant,planters,must,yes,yes,checks that it was harvested and placed; simulated only
+Bug runs,bugs,must,yes,yes,ends when the game says the bug is defeated; simulated only
+Rejoin after a disconnect,recovery,must,yes,yes,reads the disconnect message and Roblox's error boxes; simulated only
+Discord reports,reports,must,yes,yes,
+Custom patterns,gathering,should,yes,yes,JSON points
+Presets import and export,settings,should,yes,yes,
+Walk or reset back to the hive,travel,should,yes,yes,smart choice by bag and recorded route
+Sprinkler placement,gathering,should,yes,partial,places one; no multi-sprinkler layout
+Red hive precision targets,gathering,should,yes,partial,precision stacks are read; marks and flames need a colour
+Balloon and blessing timing,hive,should,yes,yes,sees when the balloon is empty; every 45 minutes or every time
+Quests,quests,should,yes,partial,reads both tabs; does pollen bug and dispenser objectives and hands in; drawn pictures only
+Nectar targets and planter timeline,planters,should,yes,yes,levels read from the nectar icons; simulated only
+Honey per hour and charts,reports,should,yes,partial,read from the screen each minute; simulated only
+Field boost upkeep with dice and glitter,boosts,should,yes,yes,checks the result and throws again up to a limit; simulated only
+Bloom petals,gathering,should,yes,partial,needs its colour picked once
+Memory Match,errands,could,yes,yes,finds the board and prizes; can leave prizes for last; simulated only
+Blender crafting,errands,could,yes,partial,also Wind Shrine and Sticker Stacker; found by themselves; simulated only
+Discord remote control,reports,could,yes,yes,status start pause resume stop and field; simulated Discord only
+Seasonal event errands,errands,could,yes,no,can be added by hand as Collect rows
+Vicious Bee and Mondo server hopping,hopping,could,yes,partial,rejoins and looks for the name; a new server is not guaranteed
+Several accounts working together,accounts,could,yes,partial,alts follow the main's field through Discord; simulated only
+Reading Roblox memory,gathering,could,yes,skip,left out on purpose: riskier for the account
+Their trained models and artwork,gathering,could,yes,skip,belongs to them
+Drift correction by sprinkler,gathering,should,yes,partial,by the Supreme Saturator only
+Getting free when stuck,travel,should,yes,yes,jump then sidestep then reset
+Cannon and glider routes,travel,should,yes,yes,built in for 12 fields; the cannon is found by its E button
+Shift-lock gathering,gathering,could,yes,yes,
+Trips that interrupt gathering,errands,should,yes,yes,
+Boss fights and amulets,bugs,could,yes,partial,health and defeat messages; compares amulet stats; simulated only
+Royal Jelly and mutation rolling,hive,could,yes,partial,you open the first box; limit on rolls
+Robo Bear Challenge,accounts,could,yes,partial,picks cards by your word list and gathers in the named field
+Speed buffs corrected while walking,recovery,must,yes,yes,simulated only
+Dispenser cooldown messages,recovery,must,yes,yes,simulated only
+Death is noticed,recovery,must,yes,yes,simulated only
+Bee level bond and Beequips,hive,could,yes,partial,reads the bee window you open

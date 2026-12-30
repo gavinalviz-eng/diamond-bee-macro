@@ -1,0 +1,36 @@
+/* Every colour, size and shadow. Change the look here, not in the components. */
+:root {
+  --bg: #0f171d;
+  --surface: #16212a;
+  --raised: #203040;
+  --border: #2f4353;
+  --border-input: #66839a;
+  --text: #eef8fc;
+  --muted: #a3bac8;
+  --accent: #7fe3f7;
+  --accent-hover: #b4f1fc;
+  --on-accent: #06222e;
+  --diamond: #c9f5ff;
+  --danger: #ff8a75;
+  --success: #8fd694;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --small: 0.8125rem;
+  --body: 0.9375rem;
+  --head: 1.0625rem;
+  --title: 1.625rem;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  --radius: 8px;
+  --radius-small: 6px;
+  --shadow: 0 1px 2px rgb(0 0 0 / .25), 0 6px 20px rgb(0 0 0 / .18);
+  --shadow-high: 0 12px 48px rgb(0 0 0 / .5);
+  --quick: 140ms ease-out;
+}

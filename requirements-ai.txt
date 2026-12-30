@@ -1,0 +1,4 @@
+# Only needed for the "YOLO model" detector. Everything else runs on plain Python.
+# DirectML runs models on NVIDIA, AMD and Intel graphics cards without extra drivers.
+onnxruntime-directml>=1.20
+numpy>=2.0

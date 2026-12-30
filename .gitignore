@@ -1,0 +1,6 @@
+# Your own settings, pictures, recordings and browser profile. Never upload these.
+data/
+
+__pycache__/
+*.pyc
+*.log
