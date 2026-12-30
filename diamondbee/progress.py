@@ -310,8 +310,8 @@ GUIDES = [      # name, address, how much weight it got
 
 
 def clean_done(raw):
-    """The steps ticked off, without anything unknown."""
-    return [s.id for s in STEPS if s.id in raw] if isinstance(raw, list) else []
+    """The steps ticked off and other things owned, without anything unknown."""
+    return [i for i in NAMES if i in raw] if isinstance(raw, list) else []
 
 
 TENT = "Ticket Tent"
@@ -338,32 +338,50 @@ def next_event_bee(cfg):
 
 # What you can wear or own, by kind: each group is better than the ones before it. Things in one group are equals.
 GEAR = [
-    ("Tool", ["rake"], ["vacuum"], ["pulsar"], ["wand"], ["dipper"], ["petal_wand"], ["tide", "scythe", "gummyballer"]),
-    ("Backpack", ["backpack"], ["canister"], ["compressor"], ["port1"], ["port2"], ["bag3"]),
-    ("Mask or hat", ["helmet"], ["hat1"], ["mask1"], ["mask2", "mask_honey"], ["mask3", "mask_demon", "mask_gummy"]),
+    ("Tool", ["scooper"], ["rake"], ["clippers"], ["magnet"], ["vacuum"], ["super_scooper"], ["pulsar"], ["electro_magnet"],
+     ["scissors"], ["honey_dipper"], ["wand", "bubble_wand", "red_scythe"], ["sticker_seeker"], ["golden_rake"], ["spark_staff"],
+     ["dipper"], ["petal_wand"], ["tide", "scythe", "gummyballer"]),
+    ("Backpack", ["pouch"], ["jar"], ["backpack"], ["canister"], ["mega_jug"], ["compressor"], ["elite_barrel"], ["port1"],
+     ["port_blue", "port_red"], ["port2"], ["bag3"]),
+    ("Mask or hat", ["goggles", "bbm", "mondo_bbm"], ["helmet"], ["hat1"], ["mask1"], ["mask_fire", "mask2", "mask_honey"],
+     ["mask3", "mask_demon", "mask_gummy"]),
     ("Boots", ["boots1"], ["boots2"], ["boots3"], ["boots4"], ["boots_gummy"]),
-    ("Belt", ["belt1"], ["belt2"], ["belt_comb"], ["belt3"], ["belt4"]),
-    ("Guards", ["guard_red", "guard_blue", "guard_red+guard_blue"], ["guard1", "guard2", "guard1+guard2"]),
+    ("Belt", ["belt1"], ["belt_bag"], ["belt2"], ["belt_comb"], ["belt3"], ["belt4"]),
+    ("Left guard", ["bomber", "looker"], ["guard_red"], ["elite_red"], ["riley"], ["guard2"]),
+    ("Right guard", ["brave", "hasty"], ["guard_blue"], ["elite_blue"], ["bucko"], ["guard1"]),
     ("Glider", ["parachute"], ["glider"]),
     ("Sprinkler", ["sprinkler1"], ["sprinkler2"], ["sprinkler3"], ["sprinkler4"], ["saturator"]),
-    ("Best planter", ["planter1"], ["planter2"], ["planter3"], ["planter4"], ["planter5"], ["planter_blue", "planter_red"]),
+    ("Best planter", ["paper", "ticket_planter", "festive_planter", "sticker_planter"], ["planter1"], ["planter2"], ["clay_red", "clay_blue", "planter3"],
+     ["planter4"], ["planter5"], ["planter_blue", "planter_red", "planter_petal", "planter_plenty"]),
     ("Star amulet", ["star1"], ["star2"], ["star3"], ["star4"], ["ssa"])]
-PROVES = {"ssa": ["gift40"]}        # you cannot have the first without the second
+# Things you can own that the plan never tells you to buy: name, and the stage of the game they belong to.
+OTHER = {
+    "scooper": ("Scooper", 0), "clippers": ("Clippers", 0), "magnet": ("Magnet", 0), "super_scooper": ("Super-Scooper", 1),
+    "electro_magnet": ("Electro-Magnet", 1), "scissors": ("Scissors", 1), "honey_dipper": ("Honey Dipper", 1),
+    "bubble_wand": ("Bubble Wand", 1), "red_scythe": ("Scythe", 1), "sticker_seeker": ("Sticker-Seeker", 1),
+    "golden_rake": ("Golden Rake", 2), "spark_staff": ("Spark Staff", 2),
+    "pouch": ("Pouch", 0), "jar": ("Jar", 0), "mega_jug": ("Mega-Jug", 1), "elite_barrel": ("Elite Barrel", 1),
+    "port_blue": ("Blue Port-O-Hive", 1), "port_red": ("Red Port-O-Hive", 1),
+    "goggles": ("Strange Goggles (no longer sold)", 0), "bbm": ("B.B.M. Mask (retired)", 0),
+    "mondo_bbm": ("Mondo B.B.M. Mask (retired)", 0), "mask_fire": ("Fire Mask", 3), "belt_bag": ("Belt Bag", 1),
+    "bomber": ("Bomber Guard", 1), "looker": ("Looker Guard", 1), "elite_red": ("Elite Red Guard", 1), "riley": ("Riley Guard", 1),
+    "brave": ("Brave Guard", 1), "hasty": ("Hasty Guard", 1), "elite_blue": ("Elite Blue Guard", 1), "bucko": ("Bucko Guard", 1),
+    "paper": ("Paper Planter", 0), "ticket_planter": ("Ticket Planter", 0), "festive_planter": ("Festive Planter", 0),
+    "sticker_planter": ("Sticker Planter", 0), "clay_red": ("Red Clay Planter", 2), "clay_blue": ("Blue Clay Planter", 2)}
+PROVES = {"ssa": ["gift40"], "bubble_wand": ["wand"], "red_scythe": ["wand"]}     # you cannot have the first without the second
+NAMES = dict({s.id: s.name for s in STEPS}, **{i: name for i, (name, _) in OTHER.items()})
+STAGE_OF = dict({s.id: s.stage for s in STEPS}, **{i: stage for i, (_, stage) in OTHER.items()})
 
 
 def _family(kind):
     return next((groups for name, *groups in GEAR if name == kind), None)
 
 
-def _ids(choice):
-    return choice.split("+") if choice else []
-
-
 def best_gear(done):
     """{kind: the best thing ticked off}, '' for nothing yet."""
     out = {}
     for kind, *groups in GEAR:
-        have = [c for group in groups for c in group if all(i in done for i in _ids(c))]
+        have = [c for group in groups for c in group if c in done]
         out[kind] = have[-1] if have else ""
     return out
 
@@ -373,17 +391,15 @@ def set_gear(done, kind, choice):
     groups = _family(kind)
     if groups is None or choice and not any(choice in g for g in groups):
         return None
-    everything = {i for g in groups for c in g for i in _ids(c)}
-    have = set(done) - everything
+    have = set(done) - {c for g in groups for c in g}
     for group in groups if choice else ():
         if choice in group:
-            have.update(_ids(choice))
+            have.add(choice)
             break
-        have.update(i for c in group for i in _ids(c))
-    for i in _ids(choice):
-        have.update(PROVES.get(i, ()))
-        if next(s for s in STEPS if s.id == i).stage >= 2:
-            have.add("quests1")         # long past the first quests
+        have.update(c for c in group if c in IDS)       # only what the plan asks for: you may have skipped the rest
+    have.update(PROVES.get(choice, ()))
+    if STAGE_OF.get(choice, 0) >= 2:
+        have.add("quests1")             # long past the first quests
     return clean_done(list(have))
 
 
@@ -498,15 +514,15 @@ def view(cfg, scan=None):
     steps, _, soon = ahead(cfg)
     need = needs(soon)
     basic = raw(need)
-    names, at = {s.id: s.name for s in STEPS}, places(scan)
+    at, best = places(scan), best_gear(done)
     after = "colour" in done or "ssa" in done
     hives = [dict(title=t, bees=b, rest=rest, level=lv, now=not after and bees >= n and (i + 1 == len(MIXED) or bees < MIXED[i + 1][0]))
              for i, (n, t, b, rest, lv) in enumerate(MIXED)]
     hives += [dict(title=t, bees=b, rest=REST, level=lv, now=after and (i == 0 if bees < 50 else i == min(1, len(FINAL[colour]) - 1)))
               for i, (t, b, lv) in enumerate(FINAL[colour])]
     return {
-        "gear": [dict(kind=kind, best=best_gear(done)[kind], choices=[[c, " and ".join(names[i] for i in _ids(c))]
-                 for g in groups for c in g if all(next(s for s in STEPS if s.id == i).colour in ("", colour) or i in done for i in _ids(c))])
+        # "Bubble Wand or Scythe" is one step of the plan but two things to own, so it shows only until you say which.
+        "gear": [dict(kind=kind, best=best[kind], choices=[[c, NAMES[c]] for g in groups for c in g if c != "wand" or c == best[kind]])
                  for kind, *groups in GEAR],
         "bees": bees, "stages": [s[0] for s in STAGES],
         "steps": [dict(s._asdict(), honey=cost(s, bees), done=is_done(s, bees, done), auto=s.kind == "slots" or s.id.startswith("bees"),

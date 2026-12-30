@@ -19,7 +19,7 @@ const PARTS = {
   gather: [["Gathering", ["tool", "sprinkler_slot", "go_boosted"], ["use_tool", "view_studs"]],
     ["Converting", ["balloon"], ["convert_max"]]],
   game: [["Your hive", ["hive", "hive_slot", "bees"], []],
-    ["Movement", ["move_speed", "haste"], ["trips_by", "camera", "landmarks", "reset_wait"]],
+    ["Movement", ["move_speed", "no_cannon", "haste"], ["trips_by", "camera", "landmarks", "reset_wait"]],
     ["Running", ["run_limit"], ["scan_every", "respawn_bonus"]]],
   joining: [["Joining", ["private_server", "auto_join", "auto_claim", "rejoin"], []]],
 };

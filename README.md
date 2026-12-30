@@ -80,6 +80,7 @@ Pick the best gear you own; everything before it counts as had. Then turn on **A
 counts the bees in your hive (your own number stays when it is not sure), redeems promo codes, reads your quests and items,
 and picks the field, planters and trips for your next step. Your own lists stay as they are.
 
+- No red cannon yet? Turn on **Disable Red Cannon** under Settings, Game, and set your hive slot there. Everything is then walked to.
 - **Buy event bees with tickets** is off until you turn it on. It buys the egg; hatching it stays with you.
 - It adapts to your walk speed, backpack and sprinkler, leaves a place that keeps failing alone for half an hour, and stops
   when nothing was collected for an hour.

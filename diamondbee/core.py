@@ -8,7 +8,7 @@ import uuid
 from collections import namedtuple
 from urllib.parse import parse_qs, urlparse
 
-from . import guide, history, judge, landmarks, log, patterns, planters, progress, relay, tokens
+from . import atlas, guide, history, judge, landmarks, log, patterns, planters, progress, relay, tokens
 
 F = namedtuple("F", "key label kind default lo hi choices help")
 
@@ -54,6 +54,9 @@ SETTINGS = [
     field("trips_by", "Way to trips and planters", "choice", "Walk", choices=["Walk", "Cannon"],
           help="For built-in paths to dispensers, bugs, bosses and planters. Fields have their own setting. "
                "Cannon needs a parachute or glider."),
+    field("no_cannon", "Disable Red Cannon", "bool", False,
+          help="For accounts that have not unlocked it. Every field, trip and planter is walked to, whatever its own "
+               "setting says. Set your hive slot too: it is normally measured with the cannon's button."),
     field("camera", "Camera after a reset", "choice", guide.SEARCH, choices=list(guide.CAMERA),
           help="For built-in paths. The macro turns the camera until it sees your hive's colours. Use the "
                "others only if it cannot find them."),
@@ -435,6 +438,24 @@ def _clean_group(spec, raw):
 def route_there(f):
     """The route that walks to a field, for the way that was chosen."""
     return f["name"] + ("" if f["way"] == "Walk" else " (%s)" % f["way"])
+
+
+def on_foot(cfg, routes):
+    """(settings for a run without the red cannon, its routes, trips that cannot be reached on foot)"""
+    cfg, routes = copy.deepcopy(cfg), {n: r for n, r in routes.items() if not atlas.flies(n, r)}
+    cfg["settings"]["trips_by"] = "Walk"
+    for f in cfg["fields"]:
+        f["way"] = "Walk"
+    lost = []
+    for kind in TRIPS:
+        for t in cfg[kind]:
+            for key in ("route", "wait_route"):
+                if t.get(key) and t[key] not in routes and atlas.plain_name(t[key]) in routes:
+                    t[key] = atlas.plain_name(t[key])
+            if t["enabled"] and atlas.needs_cannon(t["route"]) and t["route"] not in routes:
+                t["enabled"] = False
+                lost.append(t["name"])
+    return cfg, routes, lost
 
 
 OLD = {"bag", "spots", "nectar"}                    # groups that are read by themselves now

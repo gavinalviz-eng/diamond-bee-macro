@@ -69,12 +69,42 @@ class Gear(unittest.TestCase):
         for kind, *groups in progress.GEAR:
             for group in groups:
                 for choice in group:
-                    listed.update(choice.split("+"))
+                    listed.add(choice)
                     done = progress.set_gear([], kind, choice)
                     self.assertEqual(progress.best_gear(done)[kind], choice)
                     self.assertEqual(progress.best_gear(progress.set_gear(done, kind, ""))[kind], "")
-        # These two are extras with a bonus of their own, not a step up from the others.
-        self.assertEqual({s.id for s in progress.STEPS if s.kind == "gear"} - listed, {"planter_petal", "planter_plenty"})
+        self.assertEqual(listed, {s.id for s in progress.STEPS if s.kind == "gear"} | set(progress.OTHER))
+        self.assertFalse(progress.IDS & set(progress.OTHER))
+
+    def test_every_item_is_offered_whatever_the_colour(self):
+        count = {"Tool": 20, "Backpack": 12, "Mask or hat": 12, "Boots": 5, "Belt": 6, "Left guard": 6, "Right guard": 6,
+                 "Glider": 2, "Sprinkler": 5, "Best planter": 15, "Star amulet": 5}        # clay planters: each, and both
+        for colour in progress.COLOURS:
+            cfg = core.defaults()
+            cfg["progress"]["colour"] = colour
+            self.assertEqual({g["kind"]: len(g["choices"]) for g in progress.view(cfg)["gear"]}, count)
+
+    def test_guards_are_picked_apart(self):
+        done = progress.set_gear(progress.set_gear([], "Left guard", "riley"), "Right guard", "guard1")
+        best = progress.best_gear(done)
+        self.assertEqual((best["Left guard"], best["Right guard"]), ("riley", "guard1"))
+        self.assertIn("guard_red", done)
+        self.assertNotIn("guard2", done)
+        old = progress.best_gear(["guard_red", "guard_blue", "guard1", "guard2"])       # saved before they were apart
+        self.assertEqual((old["Left guard"], old["Right guard"]), ("guard2", "guard1"))
+
+    def test_things_the_plan_skips(self):
+        done = progress.set_gear([], "Tool", "spark_staff")
+        self.assertLessEqual({"vacuum", "pulsar", "wand", "quests1"}, set(done))
+        self.assertFalse({"clippers", "golden_rake", "dipper"} & set(done))
+        self.assertEqual(progress.clean_done(done + ["nonsense"]), done)
+        self.assertIn("wand", progress.set_gear([], "Tool", "red_scythe"))
+        cfg = core.defaults()
+        cfg["progress_done"] = ["wand"]                 # ticked in the list, where the two are one step
+        tool = progress.view(cfg)["gear"][0]
+        self.assertEqual(tool["best"], "wand")
+        self.assertIn(["wand", "Bubble Wand or Scythe"], tool["choices"])
+        self.assertNotIn("helmet", progress.set_gear([], "Mask or hat", "bbm"))
 
     def test_what_comes_before_counts_as_had(self):
         done = progress.set_gear(["tabby"], "Tool", "dipper")
@@ -82,7 +112,7 @@ class Gear(unittest.TestCase):
         self.assertNotIn("petal_wand", done)
         done = progress.set_gear(done, "Tool", "pulsar")            # picked too much at first
         self.assertNotIn("dipper", done)
-        self.assertNotIn("guard1", progress.set_gear([], "Guards", "guard2"))
+        self.assertNotIn("guard1", progress.set_gear([], "Left guard", "guard2"))
         self.assertNotIn("mask3", progress.set_gear([], "Mask or hat", "mask_demon"))
         self.assertIn("gift40", progress.set_gear([], "Star amulet", "ssa"))
         self.assertIsNone(progress.set_gear([], "Tool", "boots1"))
@@ -185,6 +215,9 @@ class Running(unittest.TestCase):
     def test_app_wiring(self):
         with tempfile.TemporaryDirectory() as d:
             c = Controller(d, io=Told(), hotkeys=False)
+            c.set_gear("Tool", "bubble_wand")
+            c.set_step("wand", False)
+            self.assertEqual(progress.best_gear(c.store.cfg["progress_done"])["Tool"], "pulsar")
             c.set_gear("Tool", "dipper")
             self.assertEqual({g["kind"]: g["best"] for g in c.config()["progress"]["gear"]}["Tool"], "dipper")
             with self.assertRaises(Refused):
@@ -194,6 +227,68 @@ class Running(unittest.TestCase):
             self.assertTrue(c.config()["progress"]["doing"])
             c._event("bees", "41")
             self.assertEqual(c.store.cfg["settings"]["bees"], 41)
+
+
+class OnFoot(unittest.TestCase):
+    """Disable Red Cannon, for accounts that have not unlocked it."""
+
+    def test_no_path_left_uses_the_cannon_and_every_field_can_be_reached(self):
+        routes = core.on_foot(core.defaults(), atlas.book({"Rose (Cannon)": {"steps": []}, "Mine": {"steps": []}}))[1]
+        self.assertIn("Mine", routes)
+        self.assertNotIn("Rose (Cannon)", routes)
+        for name, route in routes.items():
+            if atlas.built_in(route) and name not in (atlas.JOIN, progress.TENT):
+                self.assertNotIn("cannon", [kind for kind, _ in atlas.build(route["map"], 3, 25, 28.0)], name)
+        for field in core.GAME_FIELDS:
+            for name in (field, field + " (Planter)", field + core.HOME):
+                self.assertIn(name, routes)
+        gone = {atlas.plain_name(n) for n in atlas.NAMES} - {atlas.plain_name(n) for n in routes}
+        self.assertEqual(gone, {"Gummy Beacon", "Robo Party De-level", "Royal Jelly Dispenser"})
+
+    def test_a_run_walks_whatever_was_chosen(self):
+        cfg = core.defaults()
+        cfg["settings"]["trips_by"] = "Cannon"
+        for f in cfg["fields"]:
+            f["way"] = "Glider"
+        cfg["collect"].append(core.new_row("collect", name="Royal Jelly Dispenser", route="Royal Jelly Dispenser"))
+        for t in cfg["collect"]:
+            t["enabled"] = t["name"] in ("Wealth Clock", "Royal Jelly Dispenser")
+        run, routes, lost = core.on_foot(cfg, atlas.book({}))
+        self.assertEqual(lost, ["Royal Jelly Dispenser"])
+        self.assertEqual([t["name"] for t in run["collect"] if t["enabled"]], ["Wealth Clock"])
+        self.assertEqual(core.problems(run, routes), [])
+        self.assertEqual({core.route_there(f) for f in run["fields"]}, {f["name"] for f in cfg["fields"]})
+        self.assertEqual(cfg["fields"][0]["way"], "Glider")             # your own setting stays
+        e = Engine(Told(), run, routes)
+        self.assertEqual(e.way("Wealth Clock"), "Wealth Clock")
+
+    def test_your_own_recording_still_counts(self):
+        cfg = core.defaults()
+        cfg["collect"].append(core.new_row("collect", name="Royal Jelly Dispenser", route="Royal Jelly Dispenser", enabled=True))
+        self.assertEqual(core.on_foot(cfg, atlas.book({}))[2], ["Royal Jelly Dispenser"])
+        self.assertEqual(core.on_foot(cfg, atlas.book({"Royal Jelly Dispenser": {"steps": []}}))[2], [])
+
+    def test_the_switch(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = Controller(d, io=Told(), hotkeys=False)
+            c.store.cfg["fields"][0]["way"] = "Cannon"
+            self.assertIn("Pine Tree (Cannon)", c._on_foot()[1])
+            c.store.cfg["settings"]["no_cannon"] = True
+            with self.assertRaises(Refused):
+                c.test_route("Pine Tree (Cannon)")
+            for auto in (False, True):
+                c.store.cfg["progress"]["auto"] = auto
+                self.assertEqual({f["way"] for f in c._for_run()[0]["fields"]}, {"Walk"})
+
+    def test_the_slot_from_settings_is_used_without_looking_for_the_cannon(self):
+        for off, looked in ((True, 0), (False, 1)):
+            cfg = core.defaults()
+            cfg["settings"].update(no_cannon=off, hive_slot=4)
+            e, seen = Engine(Told(), cfg, atlas.book({})), []
+            e.find_hive, e.face, e.follow, e._check = True, lambda: None, lambda path: None, lambda key: None
+            e._learn_slot = lambda: seen.append(1)
+            e.play_map("Pine Tree")
+            self.assertEqual(len(seen), looked)
 
 
 if __name__ == "__main__":

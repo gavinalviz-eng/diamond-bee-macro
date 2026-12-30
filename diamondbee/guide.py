@@ -286,7 +286,8 @@ class Guide:
         home, at_cannon = atlas.ends(name) == "hive", False
         if not home:
             self.face()
-            if not self.slot and (self.find_hive or not self.set["hive_slot"]):
+            sure = self.set["no_cannon"] and self.set["hive_slot"]      # the cannon's button may not show when it is locked
+            if not self.slot and not sure and (self.find_hive or not self.set["hive_slot"]):
                 at_cannon = self._learn_slot()
         slot = self.slot or self.set["hive_slot"]
         if not slot:

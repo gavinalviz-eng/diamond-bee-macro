@@ -173,6 +173,17 @@ def by_cannon(name):
     return [s[0] for s in PATHS[name]["steps"][:2]] == ["ramp", "cannon"]
 
 
+def needs_cannon(name):
+    """True when a built-in path fires you out of the cannon. Walking up to it, as for the Ticket Tent, does not count."""
+    steps = PATHS.get(NAMES.get(name), {}).get("steps", [])
+    return '"cannon"' in json.dumps(steps) and steps[-1] != ["cannon"]
+
+
+def flies(name, route):
+    """True when this route, built in or recorded, is one that uses the cannon."""
+    return needs_cannon(route["map"]) if built_in(route) else name.endswith(FLYING)
+
+
 def approach():
     """From the top of the ramp to where the cannon is close by on the right."""
     made = _Maker("the cannon", 1, 50, 28.0).add(

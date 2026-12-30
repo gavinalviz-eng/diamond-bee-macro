@@ -219,7 +219,7 @@ class Controller:
             which = order[:order.index(step) + 1] if before else [step]
             optional = {s.id for s in progress.STEPS if s.optional or s.colour}
             which = [i for i in which if i == step or i not in optional]
-            have = have | set(which) if done else have - set(which)
+            have = have | set(which) if done else have - set(which) - {i for i, had in progress.PROVES.items() if step in had}
             self.store.cfg["progress_done"] = progress.clean_done(list(have))
             self._saved()
 
@@ -372,7 +372,7 @@ class Controller:
                 if self.engine.paused:
                     self.pause()
                 return
-            found = core.problems(self._for_run()[0], self.routes, self.store.custom())
+            found = core.problems(self._for_run()[0], self._on_foot()[1], self.store.custom())
             settings, there = self.store.cfg["settings"], self.io.exists()
             if not found and not there and not settings["auto_join"]:
                 found = ["Open Bee Swarm Simulator in Roblox first, or turn on Join when Roblox is closed."]
@@ -402,6 +402,8 @@ class Controller:
                 raise Refused("Choose a route first.")
             if self.busy():
                 raise Refused("Stop the macro first.")
+            if name not in self._on_foot()[1]:
+                raise Refused("That path uses the red cannon, which is disabled in Settings, Game.")
             self._launch(test=name)
 
     def test_all(self):
@@ -469,8 +471,13 @@ class Controller:
 
     def _for_run(self):
         """(settings for a run, what Auto Progression chose)"""
+        cfg, routes, _ = self._on_foot()
+        return autopilot.apply(cfg, routes) if cfg["progress"]["auto"] else (cfg, [])
+
+    def _on_foot(self):
+        """(settings, routes, trips left out), without the red cannon when that is switched off"""
         cfg = self.store.cfg
-        return autopilot.apply(cfg, self.routes) if cfg["progress"]["auto"] else (cfg, [])
+        return core.on_foot(cfg, self.routes) if cfg["settings"]["no_cannon"] else (cfg, self.routes, [])
 
     def _launch(self, test=None):
         if self.recorder:
@@ -479,8 +486,11 @@ class Controller:
         if not joins and not self.io.exists():
             raise Refused("Open Bee Swarm Simulator in Roblox first.")
         self.awaiting = None
-        cfg = copy.deepcopy(self.store.cfg if test else self._for_run()[0])
-        self.engine = Engine(self.io, cfg, self.routes, self.store.last,
+        own, routes, lost = self._on_foot()
+        cfg = copy.deepcopy(own if test else self._for_run()[0])
+        if lost and not test:
+            self.log("Skipped, because only the red cannon goes there: %s." % ", ".join(lost))
+        self.engine = Engine(self.io, cfg, routes, self.store.last,
                              self.store.custom(), log=self.log, event=self._event,
                              save_last=self.store.save_last, eyes=self.pipeline,
                              speed=lambda: paths.read_speed(self.store.cfg),
@@ -489,7 +499,7 @@ class Controller:
                              quests=self.store.scan, marks=self.store.marks)
         self.engine.help_folder = os.path.join(self.store.folder, "help")
         if not test and self.store.cfg["progress"]["auto"]:
-            self.engine.own = copy.deepcopy(self.store.cfg)
+            self.engine.own = copy.deepcopy(own)
         self.engine.pictures = os.path.join(self.store.folder, "crab")
         self.run_reports = cfg["reports"]
         every = self.run_reports["every"].split()[0]
