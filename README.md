@@ -8,7 +8,9 @@ could get an account warned or banned.
 
 ## Download
 
-Get `Diamond.Bee.Macro.exe` from the Releases page, put it in a folder of its own and open it. It needs no Python. Settings are
+### [⬇ Download Diamond Bee Macro (.exe)](https://github.com/gavinalviz-eng/diamond-bee-macro/releases/latest/download/Diamond.Bee.Macro.exe)
+
+There is nothing to install: put the file in a folder of its own and open it. It needs no Python. Settings are
 kept in a `data` folder next to it. AI token detection needs the Python version below, not the .exe.
 
 ## What you need
