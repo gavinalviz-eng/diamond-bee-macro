@@ -314,6 +314,28 @@ def clean_done(raw):
     return [s.id for s in STEPS if s.id in raw] if isinstance(raw, list) else []
 
 
+TENT = "Ticket Tent"
+# Codes that lists still called working on December 30, 2026 (beeswarmsimulator.app). One the game refuses costs nothing.
+CODES = ("38217, Bopmaster, Connoisseur, Crawlers, Roof, Wax, Nectar, BeesBuzz123, ThreeBeeVee, FOURtunate, 15MMembers, "
+         "ClubBean, GumdropsForScience")
+
+
+def codes(text):
+    """The codes in a list written by hand: letters and digits only, each once."""
+    return list(dict.fromkeys(c for c in re.split(r"[,;\s]+", text) if re.fullmatch(r"[A-Za-z0-9]{3,24}", c)))
+
+
+def next_event_bee(cfg):
+    """The event bee to save tickets for: the plan's order, but the bee of your colour before the other one.
+
+    Puppy Bee is left out: it is worth it only once you can gift it at once.
+    """
+    first = {"Blue": "cobalt", "Red": "crimson"}.get(cfg["progress"]["colour"])
+    found = [s for s in STEPS if s.where == TENT and set(s.items) == {"Tickets"}]
+    found.sort(key=lambda s: (s.bees, s.id != first if s.bees >= 35 else False))
+    return next((s for s in found if s.id not in cfg["progress_done"] and cfg["settings"]["bees"] >= s.bees), None)
+
+
 # What you can wear or own, by kind: each group is better than the ones before it. Things in one group are equals.
 GEAR = [
     ("Tool", ["rake"], ["vacuum"], ["pulsar"], ["wand"], ["dipper"], ["petal_wand"], ["tide", "scythe", "gummyballer"]),

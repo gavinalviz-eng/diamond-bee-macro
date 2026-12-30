@@ -1,6 +1,7 @@
 """Auto Progression: choose fields, planters and trips for one run, from your hive and the next steps.
 
-It works on a copy, so your own lists stay as they are. Nothing here buys, hatches, feeds or crafts, and planters
+It works on a copy, so your own lists stay as they are. Nothing here hatches, feeds or crafts, and the only things it can buy are event
+bees, when you switch that on. Planters
 that are used up when placed stay in the bag. When a field opens (bees needed) is how the game's gates are; which
 field is best at each size is a judgement, not something the game says.
 """
@@ -69,5 +70,11 @@ def apply(cfg, routes):
             told.append("Planters: none yet. Tick yours, with their hotbar slot, under Planters, My planters.")
     else:
         told.append("Planters: as you set them up.")
+    if out["progress"]["redeem"]:
+        told.append("Codes: redeems the ones you have not used yet.")
+    if out["progress"]["tickets"]:
+        bee = progress.next_event_bee(cfg)
+        told.append("Tickets: saves %d for the %s, then buys it." % (bee.items["Tickets"], bee.name) if bee
+                    else "Tickets: no event bee left to buy for now.")
     told.append("Quests: does what your open quests ask for%s." % (", and hands them in" if out["quests"]["turn_in"] else ""))
     return out, told

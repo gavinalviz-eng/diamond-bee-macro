@@ -85,7 +85,7 @@ _sig(kernel32.CreateMutexW, wt.HANDLE, ctypes.c_void_p, wt.BOOL, wt.LPCWSTR)
 KEYS = {
     "w": (0x11, 0x57), "a": (0x1E, 0x41), "s": (0x1F, 0x53), "d": (0x20, 0x44),
     "e": (0x12, 0x45), "r": (0x13, 0x52), "i": (0x17, 0x49), "o": (0x18, 0x4F),
-    "space": (0x39, 0x20), "shift": (0x2A, 0xA0), "esc": (0x01, 0x1B), "enter": (0x1C, 0x0D),
+    "space": (0x39, 0x20), "shift": (0x2A, 0xA0), "esc": (0x01, 0x1B), "enter": (0x1C, 0x0D), "backspace": (0x0E, 0x08),
     ",": (0x33, 0xBC), ".": (0x34, 0xBE), "pgup": (0x49, 0x21), "pgdn": (0x51, 0x22),
     "1": (0x02, 0x31), "2": (0x03, 0x32), "3": (0x04, 0x33), "4": (0x05, 0x34),
     "5": (0x06, 0x35), "6": (0x07, 0x36), "7": (0x08, 0x37),
@@ -174,6 +174,13 @@ def _send(kind, **kw):
 def send_key(name, down):
     scan, _ = KEYS[name]
     _send(1, wScan=scan, dwFlags=0x0008 | (0 if down else 0x0002) | (0x0001 if name in EXTENDED else 0))
+
+
+def send_text(text):
+    """Type into a text box. Sent as characters without keys, so a game that is not in a box ignores it."""
+    for char in text:
+        for up in (0, 0x0002):
+            _send(1, wScan=ord(char), dwFlags=0x0004 | up)
 
 
 def send_wheel(notches):
@@ -283,6 +290,9 @@ class GameIO:
 
     def key(self, name, down):
         send_key(name, down)
+
+    def text(self, text):
+        send_text(text)
 
     def mouse(self, down):
         send_mouse(down)

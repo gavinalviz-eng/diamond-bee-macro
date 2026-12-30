@@ -314,7 +314,12 @@ def beesmas_rows(rows):
 PROGRESS = [
     field("auto", "Auto Progression", "bool", False,
           help="When you press Start it looks at your hive and quests, then picks the fields, planters and trips "
-               "for your next step. Your own lists stay as they are. It never buys, hatches or feeds."),
+               "for your next step. Your own lists stay as they are. It never hatches or feeds."),
+    field("redeem", "Redeem promo codes on Start", "bool", True, help="Each code is used once. Works only while Auto Progression is on."),
+    field("tickets", "Buy event bees with tickets", "bool", False,
+          help="Spends tickets: Tabby, Photon, then the bee of your color, Festive and the other one. "
+               "It buys the egg. Hatching it stays with you."),
+    field("codes", "Promo codes", "text", progress.CODES, help="Separated by commas. Add new ones here."),
     field("colour", "Hive at the end", "choice", "Blue", choices=progress.COLOURS,
           help="The hive stays mixed until the Supreme Star Amulet. Blue is the easiest after that."),
     field("ahead", "Collect for the next", "int", 3, 1, 10, help="How many steps the Materials page adds up."),

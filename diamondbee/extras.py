@@ -59,7 +59,7 @@ class Extras:
 
         def wait(kind, row):
             return next((s for s, _, t in self._waits([(kind, row)])), 0)
-        step = judge.next_quest_step(self.quests, self.cfg, self.routes, wait)
+        step = judge.next_quest_step(self.quests, self.cfg, self.usable() if self.own else self.routes, wait)
         if not step:
             return False
         if step[0] == "hand in":
@@ -138,6 +138,7 @@ class Extras:
             return False
         lack = [(n, name) for name, n in picks.items()
                 if progress.FIELD_OF.get(name) in core.GAME_FIELDS and progress.FIELD_OF[name] in self.routes
+                and (not self.own or self.avoid.get(progress.FIELD_OF[name], 0) <= self.active)
                 and autopilot.is_open(progress.FIELD_OF[name], self.set["bees"])]
         if not lack:
             return False

@@ -40,6 +40,7 @@ def seconds_in(text):
 class Senses:
     def _begin_senses(self, walk):
         self.hud, self._walk = Hud(self.io), walk
+        self.speed_fix = 1.0
         self.faster, self.speed = (0.0, 1.0), self._fast
         self.faster_next = None                 # a change in speed that was seen only once so far
         self.buffs, self.boosted = {}, {}       # what was seen last, also for the page
@@ -53,7 +54,7 @@ class Senses:
     def _fast(self):
         """Your walk speed with the buffs that are on now."""
         add, times = self.faster
-        base = self._walk()
+        base = self._walk() * self.speed_fix
         return (base + add) * times if base > 0 else base
 
     def _look_due(self, name, gap, room=1.0):

@@ -2,6 +2,7 @@
 whole nights against a simulated one."""
 import copy
 import math
+import re
 import threading
 from collections import deque
 
@@ -11,6 +12,7 @@ from .guide import Astray, Guide, NoCannon
 from .reader import NoReader
 from .hud import DEFEATED
 from .senses import AGAIN, BLESSING, BUSY, Died, Senses
+from .tent import Tent
 
 STEP = 0.01          # longest sleep, so stop and pause react at once
 LOOK = 0.12          # seconds between looks for tokens
@@ -37,6 +39,12 @@ SCROLLS = 120        # the most scrolls for one list
 
 class Stopped(Exception):
     pass
+
+
+REST = 30 * 60           # seconds a place that keeps failing is left alone
+NOTHING = 30 * 60        # seconds without collecting anything before it starts over
+LONGEST = 20.0           # minutes a field trip may grow to
+SPRINKLERS = {"sprinkler2": 2, "sprinkler3": 3, "sprinkler4": 4}     # how many may stand at once
 
 
 class Lost(Exception):
@@ -71,7 +79,7 @@ def due(cfg, last, now):
     return sorted(out, key=lambda d: d[0])
 
 
-class Engine(Extras, Guide, Senses):
+class Engine(Extras, Guide, Senses, Tent):
     def __init__(self, io, cfg, routes, last=None, custom=None, log=None, event=None,
                  save_last=None, eyes=None, speed=None, garden=None, save_garden=None,
                  reader=None, save_scan=None, quests=None, marks=None):
@@ -112,6 +120,10 @@ class Engine(Extras, Guide, Senses):
         self.plan_field = ""
         self.own = None              # Auto Progression is on: your own settings, to choose from again
         self.look_hive = True        # count the bees once
+        self.tent_off, self.tent_at, self.tent_tries = False, 0.0, 0
+        self.help_folder = None      # where pictures of what went wrong are kept
+        self.goal, self.trips_failed = "", {}    # where it is walking to; what went wrong there, times
+        self.speed_fix, self.good_at = 1.0, 0.0  # your real walk speed against the one in Settings; last thing collected
         self.snags, self.balloon_at, self.told = 0, None, {}
         self.sideways = ("d", "a")   # keys used by the last sidestep
         self.pictures = None         # a folder to keep pictures of the Coconut Crab in
@@ -642,6 +654,7 @@ class Engine(Extras, Guide, Senses):
             return
         cannons = 0
         self.strict = True
+        self.goal = re.sub(r" \((Cannon|Glider|Planter)\)", "", name)
         while True:
             if not self.at_spawn:
                 self.reset()
@@ -742,6 +755,7 @@ class Engine(Extras, Guide, Senses):
         self._origin()
         if f["sprinkler"]:
             self.tap(self.set["sprinkler_slot"], 0.6)
+            self._place_more()
             self.anchored = bool(self.hud.saturator())
         self.quick("pgup" if tilt > 0 else "pgdn", abs(tilt))
         self.centre()
@@ -796,6 +810,9 @@ class Engine(Extras, Guide, Senses):
         s["bags"] += best / 100
         s["fields"][name] = s["fields"].get(name, 0) + spent
         self.log("%s: %.1f min, bag %d%%" % (name, spent / 60, best))
+        self._fit_bag(f, fills, spent)
+        if self.own and self.dead:
+            self.went_wrong("you died there", 3)
 
         self.phase = "travelling"
         # A way back fits only the way there it was made with.
@@ -1114,6 +1131,76 @@ class Engine(Extras, Guide, Senses):
         for text in autopilot.apply(self.own, self.routes)[1]:
             self.log(text)
 
+    # ---- Auto Progression: fitting your gear, and going on when something fails ----
+    def usable(self):
+        """The routes, without places that keep failing."""
+        return {n: r for n, r in self.routes.items() if self.avoid.get(n, 0) <= self.active}
+
+    def _open_fields(self):
+        fields = [f for f in self.cfg["fields"] if f["enabled"]]
+        if not self.own:
+            return fields
+        fine = [f for f in fields if self.avoid.get(f["name"], 0) <= self.active]
+        if fine or not fields:
+            return fine
+        # The best field is out for now: take the next best.
+        return [f for f in autopilot.apply(self.own, self.usable())[0]["fields"]
+                if f["enabled"] and self.avoid.get(f["name"], 0) <= self.active]
+
+    def went_wrong(self, why, times):
+        """Something failed on the way to self.goal. After `times`, leave that place alone for a while."""
+        self.trust_speed(False)
+        count = self.trips_failed[self.goal] = self.trips_failed.get(self.goal, 0) + 1
+        if self.goal and count >= times:
+            self.trips_failed[self.goal] = 0
+            self.avoid[self.goal] = self.active + REST
+            self.log("%s: %s %d times, so it is left alone for %d min." % (self.goal, why, times, REST / 60))
+            self.event("problem", "%s: %s %d times" % (self.goal, why, times))
+
+    def trust_speed(self, fix):
+        """Use a walk speed that was measured, or (False) go back to the one in Settings."""
+        if fix:
+            self.speed_fix = fix
+            self.log("Your walk speed looks like %.1f, not %.1f, so this run uses that." % (self._walk() * fix, self._walk()))
+        elif self.speed_fix != 1.0:
+            self.speed_fix = 1.0
+            self.log("Going back to the walk speed in Settings.")
+
+    def _place_more(self):
+        """The better sprinklers may stand more than once: jump and place each of the others."""
+        best = progress.best_gear(self.own["progress_done"])["Sprinkler"] if self.own else ""
+        for _ in range(SPRINKLERS.get(best, 1) - 1):
+            self.hold("space", True)
+            self.wait(0.2)
+            self.hold("space", False)
+            self.tap(self.set["sprinkler_slot"], 0.9)
+
+    def _fit_bag(self, f, fills, spent):
+        """Stay longer next time when time ran out with room left in the backpack."""
+        gained = max(fills) - fills[0] if fills else 0
+        if not self.own or not f["minutes"] or gained < 5 or max(fills) >= f["bag"] or spent < f["minutes"] * 57:
+            return
+        need = spent / 60 * (f["bag"] - fills[0]) / gained + 0.5
+        longer = round(min(LONGEST, need), 1)
+        if longer > f["minutes"]:
+            self.log("Your backpack was only %d%% full after %.0f min, so the next trip here takes up to %.0f min."
+                     % (max(fills), f["minutes"], longer))
+            f["minutes"] = longer
+
+    def _still_good(self):
+        """Stop a run that has collected nothing for a long time, after one fresh start."""
+        done = self.stats["converts"], self.stats["errands"], self.stats["trips"] if not self.flat_trips else -1
+        if done != getattr(self, "_done_before", None):
+            self._done_before, self.good_at, self._restarted = done, self.active, False
+        elif self.active - self.good_at > NOTHING:
+            if self._restarted:
+                raise RuntimeError("Nothing was collected for an hour, even after starting over")
+            self.log("Nothing was collected for half an hour. Starting over from the hive.")
+            self.trust_speed(False)
+            self.good_at, self._restarted = self.active, True
+            return False
+        return True
+
     def _scan_due(self):
         plan = self.cfg["progress"]
         asked = self.cfg["quests"]["enabled"] or plan["farm"] or plan["craft"]
@@ -1400,9 +1487,11 @@ class Engine(Extras, Guide, Senses):
                 return True
             self.log("The main account is in %s, but there is no route there." % self.order)
             self.order = None
+        if self.own and self.ticket_step():
+            return True
         if self.quest_step() or self.plan_step():
             return True
-        fields = [f for f in self.cfg["fields"] if f["enabled"]]
+        fields = self._open_fields()
         if fields:
             f = fields[self.next_field % len(fields)]
             boosted = [b for b in fields if b["name"] in self.boosted] if self.set["go_boosted"] else []
@@ -1442,6 +1531,11 @@ class Engine(Extras, Guide, Senses):
                     if self.own and self.look_hive:
                         self.look_hive = False
                         self.count_bees()
+                        if self.cfg["progress"]["redeem"]:
+                            self.redeem_codes()
+                if self.own and not self._still_good():
+                    first = True
+                    continue
                 if not self._cycle():
                     self.status = "Waiting for the next trip"
                     self.wait(1)
@@ -1462,9 +1556,11 @@ class Engine(Extras, Guide, Senses):
             except Snagged as err:
                 self._release()
                 self.snags += 1
-                if self.snags >= 3:
-                    raise RuntimeError("Got stuck on a route three times in a row. "
-                                       "Record it again.")
+                if self.own:
+                    self.went_wrong("the way there failed", 2)
+                if self.snags >= (6 if self.own else 3):
+                    raise RuntimeError("Got stuck on every way it tried." if self.own else
+                                       "Got stuck on a route three times in a row. Record it again.")
                 self.log("%s. Resetting." % err)
                 first = True
         return "Reached the time limit"

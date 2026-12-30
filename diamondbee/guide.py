@@ -103,6 +103,17 @@ def gold(frame):
     return hits / max(1, seen)
 
 
+def speed_from(tiles):
+    """How much faster you really walk than was thought, from the measured way to the cannon. None when it fits, or is unclear.
+
+    The hives stand at fixed places, so a way that ends between two of them means the walk speed is off by a little.
+    """
+    ratios = sorted(((PAST + atlas.HIVES * slot) / tiles for slot in range(1, 7)), key=lambda r: abs(r - 1))
+    best, other = abs(ratios[0] - 1), abs(ratios[1] - 1)
+    near_first = tiles < 1.5 * atlas.HIVES              # too short a way to tell
+    return ratios[0] if 0.03 <= best <= 0.12 and other >= 2 * best and not near_first else None
+
+
 PAST = 0.5      # tiles from one hive's width past the first to where the cannon's button shows
 
 
@@ -335,6 +346,10 @@ class Guide:
                     slot = saved            # halfway between two: yours is one of them
                 self.slot = slot
                 self.log("You are in hive slot %d. Remembered until the macro stops." % slot)
+                if self.own and self.speed_fix == 1.0 and self.faster == (0.0, 1.0):
+                    fix = speed_from(tiles)
+                    if fix:
+                        self.trust_speed(fix)
                 return True
             self._back_to_hive()
         if saved:

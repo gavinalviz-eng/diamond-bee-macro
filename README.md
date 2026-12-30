@@ -76,14 +76,22 @@ its home screen, use the button. An empty link joins a public server.
 
 ## Auto Progression
 
-Enter how many bees you have, then tick off what you own. **I have everything up to here** does it in one press. The
-tab shows what to buy next, what it takes, where to collect it, and how the hive should look. The order comes from 15
+Pick the best gear you own; everything before it counts as had. Then turn on **Auto Progression** and press Start. It
+counts the bees in your hive (your own number stays when it is not sure), redeems promo codes, reads your quests and items,
+and picks the field, planters and trips for your next step. Your own lists stay as they are.
+
+- **Buy event bees with tickets** is off until you turn it on. It buys the egg; hatching it stays with you.
+- It adapts to your walk speed, backpack and sprinkler, leaves a place that keeps failing alone for half an hour, and stops
+  when nothing was collected for an hour.
+- Codes and the Ticket Tent are new and were tested in a simulation only. If one fails, a picture is kept in `data/help`.
+
+The tab shows what to buy next, what it takes, where to collect it, and how the hive should look. The order comes from 15
 guides listed on its Guides page, the prices from bsswiki.org. The Quests page
 lists the quests worth aiming for.
 
 On **Materials** you can let the macro collect what the next steps need. Both are off until you turn them on. **Gather what is
 missing** goes to the field of the fruit you lack most. **Make it in the Blender** spends your fruit and Royal Jelly, up to 10 at
-a time and 3 visits a run. The macro never buys, hatches or feeds.
+a time and 3 visits a run. The macro never hatches or feeds, and buys nothing but event bees.
 
 ## Beesmas
 

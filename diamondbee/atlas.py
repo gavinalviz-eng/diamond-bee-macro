@@ -33,6 +33,9 @@ for _name, _near in SEEK.items():
         if _near + _tail in PATHS:
             PATHS[_name + _tail] = dict(PATHS[_near + _tail], end="prompt")
 
+# Nobody has published a path to the Ticket Tent either. It stands behind the red cannon, so go there; tent.py looks around.
+PATHS["Ticket Tent"] = {"from": "", "end": "spot", "steps": [["ramp"], ["cannon"]]}
+
 # The same walk under the names used elsewhere in the macro.
 ALIASES = {"Field Booster": "Mountain Booster", "Sticker Stacker": "Sticker Stack"}
 # Which way the camera is turned in each field, in steps of 45 degrees. Below zero is left.

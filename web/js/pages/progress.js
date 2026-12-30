@@ -27,7 +27,11 @@ export function plan(page) {
     const refresh = { changed: change(again, async () => {}) };
     const auto = card(null, null,
       form(schema.progress.filter((f) => f.key === "auto"), app.config.cfg.progress, { group: "progress" }, refresh),
-      app.config.cfg.progress.auto && el("ul", { class: "small" }, v.doing.map((text) => el("li", {}, text))));
+      app.config.cfg.progress.auto && form(["redeem", "tickets"].map((key) => schema.progress.find((f) => f.key === key)),
+        app.config.cfg.progress, { group: "progress" }, refresh),
+      app.config.cfg.progress.auto && el("ul", { class: "small" }, v.doing.map((text) => el("li", {}, text))),
+      app.config.cfg.progress.auto && el("details", {}, el("summary", {}, "Promo codes"),
+        form(schema.progress.filter((f) => f.key === "codes"), app.config.cfg.progress, { group: "progress" })));
     const gear = card("Your best gear", "Pick the best you own of each. Everything before it counts as had.",
       el("div", { class: "gear" }, v.gear.map((g) => el("label", {}, el("span", {}, g.kind),
         el("select", { class: "input", onchange: (e) => change(again, () => act("gear", { kind: g.kind, best: e.target.value }))() },
@@ -48,7 +52,7 @@ export function plan(page) {
       !s.done && el("span", { class: "why muted small" }, [s.where, items(s)].filter(Boolean).join(" · "), s.why && el("br"), s.why),
       !s.done && !s.auto && s.id !== v.next && el("span", { class: "why" },
         button("I have everything up to here", () => ticks(s.id, true, true), "small")));
-    return [el("p", { class: "muted small order" }, "What to do next, in order. Buying, hatching and feeding stay with you."),
+    return [el("p", { class: "muted small order" }, "What to do next, in order. Hatching and feeding stay with you."),
       auto, now, gear, head, ...v.stages.flatMap((name, i) => {
         const here = v.steps.filter((s) => s.stage === i), done = here.filter((s) => s.done).length;
         const open = here.some((s) => s.id === v.next);

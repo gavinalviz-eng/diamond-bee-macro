@@ -487,6 +487,7 @@ class Controller:
                              garden=self.store.garden, save_garden=self.store.save_garden,
                              reader=self.reader, save_scan=self._scanned,
                              quests=self.store.scan, marks=self.store.marks)
+        self.engine.help_folder = os.path.join(self.store.folder, "help")
         if not test and self.store.cfg["progress"]["auto"]:
             self.engine.own = copy.deepcopy(self.store.cfg)
         self.engine.pictures = os.path.join(self.store.folder, "crab")
@@ -515,6 +516,10 @@ class Controller:
             self.awaiting = None
 
     def _event(self, kind, text):
+        if kind == "step":              # it bought this bee, or saw that you have it
+            self.store.cfg["progress_done"] = progress.clean_done(self.store.cfg["progress_done"] + [text])
+            self._saved(live=True)
+            return
         if kind in ("slot", "bees"):
             self.store.cfg["settings"]["hive_slot" if kind == "slot" else "bees"] = int(text)
             self._saved(live=True)
