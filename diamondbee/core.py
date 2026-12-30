@@ -312,6 +312,9 @@ def beesmas_rows(rows):
 
 
 PROGRESS = [
+    field("auto", "Auto Progression", "bool", False,
+          help="When you press Start it looks at your hive and quests, then picks the fields, planters and trips "
+               "for your next step. Your own lists stay as they are. It never buys, hatches or feeds."),
     field("colour", "Hive at the end", "choice", "Blue", choices=progress.COLOURS,
           help="The hive stays mixed until the Supreme Star Amulet. Blue is the easiest after that."),
     field("ahead", "Collect for the next", "int", 3, 1, 10, help="How many steps the Materials page adds up."),

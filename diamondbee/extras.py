@@ -10,7 +10,7 @@ import re
 import threading
 import time
 
-from . import arena, core, crab, judge, planters, progress
+from . import arena, autopilot, core, crab, judge, planters, progress
 from .log import alike, plain
 from .senses import AGAIN, BUSY
 
@@ -137,7 +137,8 @@ class Extras:
         if not plan["farm"]:
             return False
         lack = [(n, name) for name, n in picks.items()
-                if progress.FIELD_OF.get(name) in core.GAME_FIELDS and progress.FIELD_OF[name] in self.routes]
+                if progress.FIELD_OF.get(name) in core.GAME_FIELDS and progress.FIELD_OF[name] in self.routes
+                and autopilot.is_open(progress.FIELD_OF[name], self.set["bees"])]
         if not lack:
             return False
         count, name = max(lack)

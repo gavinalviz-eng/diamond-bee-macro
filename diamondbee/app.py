@@ -4,7 +4,7 @@ import os
 import threading
 import time
 
-from . import atlas, core, history, judge, paths, patterns, planters, progress, reader, remote, report, routes, tokens, training, win
+from . import atlas, autopilot, core, history, judge, paths, patterns, planters, progress, reader, remote, report, routes, tokens, training, win
 from .detect.pipeline import Pipeline
 from .engine import ALL, ENTER, ROLL, SCAN, Engine, due
 from .hud import SMALLEST, Hud
@@ -223,6 +223,15 @@ class Controller:
             self.store.cfg["progress_done"] = progress.clean_done(list(have))
             self._saved()
 
+    def set_gear(self, kind, best):
+        """The best thing of one kind that you own. Everything before it counts as had."""
+        with self.lock:
+            done = progress.set_gear(self.store.cfg["progress_done"], kind, best)
+            if done is None:
+                raise Refused("Unknown gear")
+            self.store.cfg["progress_done"] = done
+            self._saved()
+
     # ---- the planter planner ----
     def set_plan(self, key, value):
         with self.lock:
@@ -363,7 +372,7 @@ class Controller:
                 if self.engine.paused:
                     self.pause()
                 return
-            found = core.problems(self.store.cfg, self.routes, self.store.custom())
+            found = core.problems(self._for_run()[0], self.routes, self.store.custom())
             settings, there = self.store.cfg["settings"], self.io.exists()
             if not found and not there and not settings["auto_join"]:
                 found = ["Open Bee Swarm Simulator in Roblox first, or turn on Join when Roblox is closed."]
@@ -458,6 +467,11 @@ class Controller:
             self.log("Could not save what was read: %s" % err)
         self.rev += 1
 
+    def _for_run(self):
+        """(settings for a run, what Auto Progression chose)"""
+        cfg = self.store.cfg
+        return autopilot.apply(cfg, self.routes) if cfg["progress"]["auto"] else (cfg, [])
+
     def _launch(self, test=None):
         if self.recorder:
             raise Refused("Finish the recording first. Press F6 or F3.")
@@ -465,7 +479,7 @@ class Controller:
         if not joins and not self.io.exists():
             raise Refused("Open Bee Swarm Simulator in Roblox first.")
         self.awaiting = None
-        cfg = copy.deepcopy(self.store.cfg)
+        cfg = copy.deepcopy(self.store.cfg if test else self._for_run()[0])
         self.engine = Engine(self.io, cfg, self.routes, self.store.last,
                              self.store.custom(), log=self.log, event=self._event,
                              save_last=self.store.save_last, eyes=self.pipeline,
@@ -473,6 +487,8 @@ class Controller:
                              garden=self.store.garden, save_garden=self.store.save_garden,
                              reader=self.reader, save_scan=self._scanned,
                              quests=self.store.scan, marks=self.store.marks)
+        if not test and self.store.cfg["progress"]["auto"]:
+            self.engine.own = copy.deepcopy(self.store.cfg)
         self.engine.pictures = os.path.join(self.store.folder, "crab")
         self.run_reports = cfg["reports"]
         every = self.run_reports["every"].split()[0]
@@ -499,8 +515,8 @@ class Controller:
             self.awaiting = None
 
     def _event(self, kind, text):
-        if kind == "slot":
-            self.store.cfg["settings"]["hive_slot"] = int(text)
+        if kind in ("slot", "bees"):
+            self.store.cfg["settings"]["hive_slot" if kind == "slot" else "bees"] = int(text)
             self._saved(live=True)
             return
         if kind == "relay":
@@ -613,7 +629,7 @@ class Controller:
                             "known": self.store.marks.known(self._real(n))}
                            for n in self.route_names() for r in [self.store.routes.get(n)]],
                 "patterns": patterns.names(self.store.custom()), "models": self.store.models(),
-                "planters": planters.catalogue(), "things": tokens.order(self.store.cfg["settings"]["hive"]), "progress": progress.view(self.store.cfg), "beesmas": list(core.BEESMAS), "scan": self.store.scan,
+                "planters": planters.catalogue(), "things": tokens.order(self.store.cfg["settings"]["hive"]), "progress": dict(progress.view(self.store.cfg, self.store.scan), doing=self._for_run()[1]), "beesmas": list(core.BEESMAS), "scan": self.store.scan,
                 "tokens": list(dict.fromkeys(t["name"] for t in self.store.cfg["tokens"]))}
 
     def honey(self):

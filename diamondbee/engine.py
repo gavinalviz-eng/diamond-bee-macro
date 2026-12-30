@@ -5,7 +5,7 @@ import math
 import threading
 from collections import deque
 
-from . import atlas, core, judge, landmarks, log as reading, memory, movement, paths, patterns, planters, vision
+from . import atlas, autopilot, comb, core, judge, landmarks, log as reading, memory, movement, paths, patterns, planters, progress, vision
 from .extras import Extras
 from .guide import Astray, Guide, NoCannon
 from .reader import NoReader
@@ -110,6 +110,8 @@ class Engine(Extras, Guide, Senses):
         self.find_hive, self.slot_doubt = False, False   # a real run finds it by itself; one second look at most
         self.brewing, self.cook_at, self.cant_cook = None, 0.0, set()    # the plan's Blender work
         self.plan_field = ""
+        self.own = None              # Auto Progression is on: your own settings, to choose from again
+        self.look_hive = True        # count the bees once
         self.snags, self.balloon_at, self.told = 0, None, {}
         self.sideways = ("d", "a")   # keys used by the last sidestep
         self.pictures = None         # a folder to keep pictures of the Coconut Crab in
@@ -1056,7 +1058,61 @@ class Engine(Extras, Guide, Senses):
         for note in found["notes"]:
             self.log(note)
         self.log("Read %d quests and %d items." % (len(quests), len(items)))
+        if self.own:
+            least = progress.least_bees(found)
+            if least > self.set["bees"]:
+                self.log("Your quests open at %d bees, so you have at least that many." % least)
+                self.has_bees(least)
+            self.say_plan()
         return found
+
+    def count_bees(self):
+        """Look at the hive from its pad and count the bees. Keeps the number you typed when it is not sure."""
+        self.status = "Looking at your hive"
+        self.quick("o", 5)
+        before, found, turned = self.pitch, None, 0
+        for side in range(4):
+            last = None
+            for _ in range(3):              # bees fly past, so look a few times
+                self.wait(0.6)
+                n = comb.look(self.io.frame(comb.WIDE))
+                if n and n == last:
+                    found = n
+                    break
+                last = n or last
+            if found:
+                break
+            if side == 1:                   # the same two sides again, looking a little lower
+                self.quick("pgdn")
+            self.turn(4)
+            turned += 4
+        if self.pitch != before:
+            self.quick("pgup")
+        if turned % 8:
+            self.turn(4)
+        if found:
+            self.log("Your hive has %d bees." % found)
+            self.has_bees(found)
+        else:
+            self.log("The bees in your hive could not be counted for sure, so your own number counts: %d." % self.set["bees"])
+
+    def has_bees(self, count):
+        """Another number of bees: keep it, and choose the fields and planters again."""
+        if count == self.set["bees"]:
+            return
+        self.event("bees", str(count))
+        self.own["settings"]["bees"] = self.set["bees"] = count
+        fresh = autopilot.apply(self.own, self.routes)[0]
+        for key in ("fields", "collect", "planner"):
+            self.cfg[key] = fresh[key]
+        self.plan = self.cfg["planner"]
+
+    def say_plan(self):
+        steps = progress.ahead(self.cfg)[2]
+        if steps:
+            self.log("Next: %s." % steps[0].name)
+        for text in autopilot.apply(self.own, self.routes)[1]:
+            self.log(text)
 
     def _scan_due(self):
         plan = self.cfg["progress"]
@@ -1383,6 +1439,9 @@ class Engine(Extras, Guide, Senses):
                             self._claim_if_none()
                     fresh = False
                     self.convert()
+                    if self.own and self.look_hive:
+                        self.look_hive = False
+                        self.count_bees()
                 if not self._cycle():
                     self.status = "Waiting for the next trip"
                     self.wait(1)

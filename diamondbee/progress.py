@@ -3,7 +3,10 @@
 Prices and materials: bsswiki.org, read in December 2026, unless a step says otherwise. The order was worked
 out from the guides in GUIDES. The macro can gather and craft for it (see chores). It never buys, hatches or feeds.
 """
+import re
 from collections import namedtuple
+
+from . import log
 
 K, M, B, T = 10 ** 3, 10 ** 6, 10 ** 9, 10 ** 12
 COLOURS = ["Blue", "Red", "White"]
@@ -311,6 +314,83 @@ def clean_done(raw):
     return [s.id for s in STEPS if s.id in raw] if isinstance(raw, list) else []
 
 
+# What you can wear or own, by kind: each group is better than the ones before it. Things in one group are equals.
+GEAR = [
+    ("Tool", ["rake"], ["vacuum"], ["pulsar"], ["wand"], ["dipper"], ["petal_wand"], ["tide", "scythe", "gummyballer"]),
+    ("Backpack", ["backpack"], ["canister"], ["compressor"], ["port1"], ["port2"], ["bag3"]),
+    ("Mask or hat", ["helmet"], ["hat1"], ["mask1"], ["mask2", "mask_honey"], ["mask3", "mask_demon", "mask_gummy"]),
+    ("Boots", ["boots1"], ["boots2"], ["boots3"], ["boots4"], ["boots_gummy"]),
+    ("Belt", ["belt1"], ["belt2"], ["belt_comb"], ["belt3"], ["belt4"]),
+    ("Guards", ["guard_red", "guard_blue", "guard_red+guard_blue"], ["guard1", "guard2", "guard1+guard2"]),
+    ("Glider", ["parachute"], ["glider"]),
+    ("Sprinkler", ["sprinkler1"], ["sprinkler2"], ["sprinkler3"], ["sprinkler4"], ["saturator"]),
+    ("Best planter", ["planter1"], ["planter2"], ["planter3"], ["planter4"], ["planter5"], ["planter_blue", "planter_red"]),
+    ("Star amulet", ["star1"], ["star2"], ["star3"], ["star4"], ["ssa"])]
+PROVES = {"ssa": ["gift40"]}        # you cannot have the first without the second
+
+
+def _family(kind):
+    return next((groups for name, *groups in GEAR if name == kind), None)
+
+
+def _ids(choice):
+    return choice.split("+") if choice else []
+
+
+def best_gear(done):
+    """{kind: the best thing ticked off}, '' for nothing yet."""
+    out = {}
+    for kind, *groups in GEAR:
+        have = [c for group in groups for c in group if all(i in done for i in _ids(c))]
+        out[kind] = have[-1] if have else ""
+    return out
+
+
+def set_gear(done, kind, choice):
+    """The steps ticked off once `choice` is the best thing of its kind that you own. None when there is no such thing."""
+    groups = _family(kind)
+    if groups is None or choice and not any(choice in g for g in groups):
+        return None
+    everything = {i for g in groups for c in g for i in _ids(c)}
+    have = set(done) - everything
+    for group in groups if choice else ():
+        if choice in group:
+            have.update(_ids(choice))
+            break
+        have.update(i for c in group for i in _ids(c))
+    for i in _ids(choice):
+        have.update(PROVES.get(i, ()))
+        if next(s for s in STEPS if s.id == i).stage >= 2:
+            have.add("quests1")         # long past the first quests
+    return clean_done(list(have))
+
+
+def quest_place(quest):
+    """(bear, which one of the bear's quests this is) for a quest from the log; None when it cannot be told."""
+    name = quest["name"]
+    number = re.search(r"\((\d+)\)\s*$", name)
+    for bear, _, goals in QUESTS:
+        for n, goal, _ in goals:
+            if quest["giver"] in ("", bear) and log.plain(goal) == log.plain(name):
+                return bear, n
+        if number and quest["giver"] == bear:
+            return bear, int(number[1])
+    return None
+
+
+def places(scan):
+    """{bear: the number of the quest you are on}"""
+    return dict(filter(None, map(quest_place, (scan or {}).get("quests", ()))))
+
+
+def least_bees(scan):
+    """How many bees your open quests prove you have."""
+    givers = {q["giver"] for q in (scan or {}).get("quests", ())
+              if not q["name"].startswith(q["giver"] + "'s")}        # an event quest, which may open earlier
+    return max([n for bear, n in (("Spirit Bear", 35), ("Riley Bee", 15), ("Polar Bear", 15), ("Honey Bee", 15),
+                                  ("Science Bear", 10), ("Dapper Bear", 10), ("Panda Bear", 5)) if bear in givers], default=0)
+
+
 def cost(step, bees):
     """Honey a step still takes. Slots you already have cost nothing."""
     if step.kind == "slots":
@@ -389,19 +469,23 @@ def chores(cfg, have):
     return makes, picks
 
 
-def view(cfg):
+def view(cfg, scan=None):
     """Everything the Auto Progression tab shows."""
     bees, done = cfg["settings"]["bees"], set(cfg["progress_done"])
     colour = cfg["progress"]["colour"]
     steps, _, soon = ahead(cfg)
     need = needs(soon)
     basic = raw(need)
+    names, at = {s.id: s.name for s in STEPS}, places(scan)
     after = "colour" in done or "ssa" in done
     hives = [dict(title=t, bees=b, rest=rest, level=lv, now=not after and bees >= n and (i + 1 == len(MIXED) or bees < MIXED[i + 1][0]))
              for i, (n, t, b, rest, lv) in enumerate(MIXED)]
     hives += [dict(title=t, bees=b, rest=REST, level=lv, now=after and (i == 0 if bees < 50 else i == min(1, len(FINAL[colour]) - 1)))
               for i, (t, b, lv) in enumerate(FINAL[colour])]
     return {
+        "gear": [dict(kind=kind, best=best_gear(done)[kind], choices=[[c, " and ".join(names[i] for i in _ids(c))]
+                 for g in groups for c in g if all(next(s for s in STEPS if s.id == i).colour in ("", colour) or i in done for i in _ids(c))])
+                 for kind, *groups in GEAR],
         "bees": bees, "stages": [s[0] for s in STAGES],
         "steps": [dict(s._asdict(), honey=cost(s, bees), done=is_done(s, bees, done), auto=s.kind == "slots" or s.id.startswith("bees"),
                        locked=s.bees > bees) for s in steps],
@@ -411,5 +495,5 @@ def view(cfg):
         "raw": [{"name": n, "count": c, "where": FROM.get(n, ""), "field": FIELD_OF.get(n, "")}
                 for n, c in sorted(basic.items(), key=lambda p: -p[1])] if any(n in RECIPES for n in need) else [],
         "by_bee": [dict(first=a, last=b, what=w, how=h, now=a <= bees + 1 <= b) for a, b, w, h in BEE_BY_BEE],
-        "gifting": GIFTING, "quests": [dict(bear=b, opens=o, why=QUEST_WHY.get(b, ""), goals=g) for b, o, g in QUESTS],
+        "gifting": GIFTING, "quests": [dict(bear=b, opens=o, why=QUEST_WHY.get(b, ""), goals=g, at=at.get(b, 0)) for b, o, g in QUESTS],
         "hives": hives, "mutations": MUTATIONS, "rules": RULES, "bond": BOND, "guides": GUIDES}

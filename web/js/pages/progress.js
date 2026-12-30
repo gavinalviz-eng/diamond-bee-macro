@@ -24,6 +24,14 @@ export function plan(page) {
     const v = view(), next = v.steps.find((s) => s.id === v.next);
     const ticks = (step, done, before) => change(again, () => act("step", { step, done, before }))();
     const schema = app.config.schema;
+    const refresh = { changed: change(again, async () => {}) };
+    const auto = card(null, null,
+      form(schema.progress.filter((f) => f.key === "auto"), app.config.cfg.progress, { group: "progress" }, refresh),
+      app.config.cfg.progress.auto && el("ul", { class: "small" }, v.doing.map((text) => el("li", {}, text))));
+    const gear = card("Your best gear", "Pick the best you own of each. Everything before it counts as had.",
+      el("div", { class: "gear" }, v.gear.map((g) => el("label", {}, el("span", {}, g.kind),
+        el("select", { class: "input", onchange: (e) => change(again, () => act("gear", { kind: g.kind, best: e.target.value }))() },
+          [["", "None yet"], ...g.choices].map(([id, name]) => el("option", { value: id, selected: id === g.best }, name)))))));
     const head = card(null, null,
       form(schema.settings.filter((f) => f.key === "bees"), app.config.cfg.settings, { group: "settings" }, { changed: change(again, async () => {}) }),
       form(schema.progress.filter((f) => ["colour", "extras"].includes(f.key)), app.config.cfg.progress, { group: "progress" }, { changed: change(again, async () => {}) }));
@@ -40,8 +48,8 @@ export function plan(page) {
       !s.done && el("span", { class: "why muted small" }, [s.where, items(s)].filter(Boolean).join(" · "), s.why && el("br"), s.why),
       !s.done && !s.auto && s.id !== v.next && el("span", { class: "why" },
         button("I have everything up to here", () => ticks(s.id, true, true), "small")));
-    return [el("p", { class: "muted small order" }, "What to do next, in order. The macro can gather and craft for it: see Materials. Buying, hatching and feeding stay with you."),
-      head, now, ...v.stages.flatMap((name, i) => {
+    return [el("p", { class: "muted small order" }, "What to do next, in order. Buying, hatching and feeding stay with you."),
+      auto, now, gear, head, ...v.stages.flatMap((name, i) => {
         const here = v.steps.filter((s) => s.stage === i), done = here.filter((s) => s.done).length;
         const open = here.some((s) => s.id === v.next);
         return here.length ? [el("details", { class: "steps", open }, el("summary", { class: "stage" }, `${name} · ${done} of ${here.length}`),
@@ -88,9 +96,9 @@ export function hive(page) {
 
 export function quests(page) {
   page.append(el("div", { class: "stack" }, el("p", { class: "muted small order" }, "The quests worth aiming for, by their place in each bear's line."),
-    ...view().quests.map((q) => card(q.bear, q.opens, q.why && el("p", {}, q.why),
+    ...view().quests.map((q) => card(q.bear, q.at ? `You are on quest ${q.at}` : q.opens, q.why && el("p", {}, q.why),
       q.goals.length > 0 && el("table", { class: "goods" }, q.goals.map(([n, name, gives]) =>
-        el("tr", {}, el("td", { class: "num" }, `${n}`), el("td", {}, name), el("td", {}, gives))))))));
+        el("tr", { class: n < q.at ? "muted" : null }, el("td", { class: "num" }, `${n}`), el("td", {}, name, n === q.at && " (now)"), el("td", {}, gives))))))));
 }
 
 export function sources(page) {

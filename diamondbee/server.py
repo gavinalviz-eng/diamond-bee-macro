@@ -150,6 +150,7 @@ class Handler(BaseHTTPRequestHandler):
             "plan": lambda: app.set_plan(b["key"], b["value"]),
             "level": lambda: app.set_level(b["nectar"], b["percent"]),
             "cycle": lambda: app.set_cycle(b["i"], b.get("planter", ""), b.get("field", "")),
+            "gear": lambda: app.set_gear(b["kind"], b["best"]),
             "step": lambda: app.set_step(b["step"], b["done"], b.get("before") is True),
             "test_report": app.test_report,
             "save_example": app.save_example, "film": app.film, "open_training": app.open_training, "retry_detection": app.retry_detection,
